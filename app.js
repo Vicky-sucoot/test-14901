@@ -86,7 +86,7 @@ window.__gen={gen,postFrom};
 
 /* ---------- 狀態 ---------- */
 const KEY="ab14901-v2";
-let st={tab:"r2",idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false};
+let st={tab:"home",set:"r2",hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false};
 try{const old=JSON.parse(localStorage.getItem("ab14901-v1")||"null");if(old&&old.draft){for(const k in old.draft)st.draft[k.replace(/^0-/,"r2:").replace(/^1-/,"r3:")]=old.draft[k]}}catch(e){}
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
@@ -169,101 +169,6 @@ function answerVals(q){const v={};
     q.post.forEach(r=>{v[id("pd",r[0])]=r[1]!=null?f(r[1]):"";v[id("pc",r[0])]=r[2]!=null?f(r[2]):""});(q.extra||[]).forEach(e=>v[id("x",e[0])]=f(e[1]))}
   return v}
 
-/* ---------- 分頁 ---------- */
-const TABS=[["r2","第 2 回"],["r3","第 3 回"],["rnd","隨機練習"],["wb","錯題本"],["exam","模擬考"],["quiz","快問快答"]];
-function drawTabs(){$("#tabs").innerHTML=TABS.map(([k,n])=>`<button class="tab" role="tab" aria-selected="${st.tab===k}" data-tab="${k}">${n}${k==="wb"?`<span class="cnt">${st.wb.length}</span>`:""}</button>`).join("")}
-let timer=null;
-function draw(){
-  drawTabs();clearInterval(timer);
-  if(st.tab==="exam")return drawExam();
-  if(st.tab==="quiz")return drawQuiz();
-  drawPractice();
-}
-
-/* ---------- 練習 ---------- */
-let hintN=0,removedCur=false;
-function drawPractice(){
-  const tab=st.tab,qs=qsOf(tab);hintN=0;removedCur=false;
-  if(!qs.length){$("#q").innerHTML=`<div class="empty"><h2>錯題本是空的</h2><p>練習或模擬考批改後，沒有全對的題目會自動收進這裡。答到全對時會自動移出。</p></div>`;return}
-  let i=Math.min(st.idx[tab]||0,qs.length-1);st.idx[tab]=i;
-  const q=qs[i],k=keyOf(tab,i),done=qs.filter((_,j)=>st.res[keyOf(tab,j)]==="ok").length;
-  const chips=qs.map((x,j)=>{const s=st.res[keyOf(tab,j)];return`<button class="chip ${s==="ok"?"done":s==="bad"?"part":""}" aria-current="${j===i}" data-q="${j}" title="${x.t}">${j+1}</button>`}).join("");
-  const src=tab==="wb"?(st.wb[i].k.startsWith("rnd")?"隨機題":st.wb[i].k.startsWith("r2")?"第 2 回":"第 3 回"):SETS[tab].name;
-  $("#q").innerHTML=`<div class="bar"><div class="chips">${chips}</div><span class="score">全對 ${done} / ${qs.length}</span>
-   ${tab==="rnd"?`<button class="btn ghost sm" id="newset">換一組新題目</button>`:""}
-   <span class="pr"><button class="btn ghost sm" id="prall">列印${tab==="wb"?"錯題":"整回"}空白卷</button><label class="ck"><input type="checkbox" id="pans" ${st.pans?"checked":""}> 附解答</label></span></div>
-  ${tab==="rnd"?`<p class="note">題目由程式依考題型式產生，金額與期間每組都不同，答案自動驗算借貸平衡。</p>`:""}
-  <div class="qhead"><h2>第 ${i+1} 題｜${q.t}</h2><span class="tag">${src}・${q.tax?"401 填表":"試算表與期末調整"}</span></div>
-  ${qBody(q)}
-  <div class="acts"><button class="btn" id="chk">批改</button><button class="btn ghost" id="hint">提示</button><button class="btn ghost" id="show">看詳解</button><button class="btn ghost" id="fill">填入答案</button><button class="btn warn" id="clr">清空重做</button><button class="btn ghost" id="pr1">列印本題</button><button class="btn ghost" id="next">下一題 →</button></div>
-  <div class="hints" id="hints"></div>
-  <div class="res" id="res"></div>
-  <div class="sol" id="sol">${solHtml(q)}</div>`;
-  applyVals(st.draft[k]);sums();
-}
-function pCur(){const tab=st.tab,qs=qsOf(tab),i=st.idx[tab];return{tab,qs,i,q:qs[i],k:keyOf(tab,i),w:wOf(tab,i)}}
-function doGrade(){
-  const{tab,q,k,w,i}=pCur(),g=grade(q,collect());applyMarks(g.cells);
-  const sc=score(q,g,w);
-  st.res[k]=g.all?"ok":"bad";
-  let note="";
-  if(g.all){if(dropWrong(k)){note="，已從錯題本移出";if(tab==="wb"){removedCur=true}}}
-  else{addWrong(k,q,w);note="，已收進錯題本"}
-  save();
-  const r=$("#res");r.className="res show "+(g.all?"good":"meh");
-  const pt=g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・");
-  r.innerHTML=g.all?`<span class="stamp">全對</span>每一格都正確${note}。<span class="pts">${pt}</span>`:`<span class="stamp">${sc.pts}/${sc.max}</span>紅色格子還要再算一次${note}。<span class="pts">${pt}（依原卷配分估算）</span>`;
-  if(!removedCur){const c=document.querySelector(`.chip[data-q="${i}"]`);if(c){c.classList.remove("done","part");c.classList.add(g.all?"done":"part")}}
-  drawTabs();
-}
-function doHint(){const{q}=pCur(),hs=hintsOf(q);if(hintN>=hs.length)return;hintN++;
-  $("#hints").innerHTML=hs.slice(0,hintN).map((h,j)=>`<p class="${h.startsWith("[借]")?"je":""}"><b>提示 ${j+1}</b>　${h}</p>`).join("");
-  byId("hint").textContent=hintN>=hs.length?"提示已全部顯示":`再一個提示（${hintN}/${hs.length}）`}
-
-/* ---------- 模擬考 ---------- */
-function examQs(){const e=st.exam;return e.src==="r2"?R2:e.src==="r3"?R3:gen(e.seed)}
-const examKey=i=>{const e=st.exam;return e.src==="rnd"?`rnd${e.seed}:${i}`:`${e.src}:${i}`};
-const exW=()=>st.exam.src==="r2"?"2":"3";
-function drawExam(){
-  const e=st.exam;
-  if(!e){
-    $("#q").innerHTML=`<div class="exstart"><h2>模擬考</h2><p>照原卷配分計分、計時作答。考試中不能批改或看詳解，交卷後才顯示成績與每題失分。</p>
-    <div class="opt"><span>試卷</span><label><input type="radio" name="src" value="r2" checked> 第 2 回（6 大題）</label><label><input type="radio" name="src" value="r3"> 第 3 回（10 大題）</label><label><input type="radio" name="src" value="rnd"> 隨機新卷（10 大題）</label></div>
-    <div class="opt"><span>時間</span><label><input type="radio" name="min" value="60"> 60 分鐘</label><label><input type="radio" name="min" value="90" checked> 90 分鐘</label><label><input type="radio" name="min" value="120"> 120 分鐘</label><label><input type="radio" name="min" value="0"> 不計時</label></div>
-    <p class="note">配分：第 2 回每題試算表 16 分（反推 4、分錄 6、試算表 6），401 20 分；第 3 回與隨機卷每題 10 分（反推 2、分錄 4、試算表 4；401 銷項 3、進項 3、稅額 4）。各部分依答對比例給分。</p>
-    <button class="btn" id="exgo">開始考試</button></div>`;return}
-  const qs=examQs();
-  if(e.done)return drawReport();
-  const i=e.i,q=qs[i];
-  const chips=qs.map((x,j)=>{const has=e.ans[j]&&Object.keys(e.ans[j]).length;return`<button class="chip ${has?"filled":""}" aria-current="${j===i}" data-eq="${j}">${j+1}</button>`}).join("");
-  $("#q").innerHTML=`<div class="exbar"><span class="clock" id="clock"></span><div class="chips">${chips}</div><span class="exsub" id="exsub"><button class="btn sm" id="exsubmit">交卷</button></span></div>
-  <div class="qhead"><h2>第 ${i+1} 大題｜${q.t}</h2><span class="tag">${{r2:"第 2 回",r3:"第 3 回",rnd:"隨機新卷"}[e.src]}・${q.tax?"401 填表":"試算表"}・${q.tax?W[exW()].tax.reduce((a,b)=>a+b):W[exW()].tb.reduce((a,b)=>a+b)} 分</span></div>
-  ${qBody(q)}
-  <div class="acts"><button class="btn ghost" id="exprev" ${i?"":"disabled"}>← 上一題</button><button class="btn ghost" id="exnext" ${i<qs.length-1?"":"disabled"}>下一題 →</button><button class="btn warn" id="exquit">放棄這次考試</button></div>`;
-  applyVals(e.ans[i]);sums();tick();if(e.mins)timer=setInterval(tick,1000);
-}
-function tick(){const e=st.exam,c=byId("clock");if(!e||e.done||!c)return;
-  if(!e.mins){c.textContent="不計時";return}
-  const left=Math.round((e.start+e.mins*60000-Date.now())/1000);
-  if(left<=0){clearInterval(timer);submitExam();return}
-  c.textContent=`剩 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;c.classList.toggle("late",left<300)}
-function submitExam(){const e=st.exam,qs=examQs();
-  e.result=qs.map((q,i)=>{const g=grade(q,e.ans[i]||{}),s=score(q,g,exW());if(!g.all)addWrong(examKey(i),q,exW());else dropWrong(examKey(i));st.res[examKey(i)]=g.all?"ok":"bad";return{pts:s.pts,max:s.max,each:s.each,all:g.all}});
-  e.done=true;e.review=null;e.end=Date.now();save();draw()}
-function drawReport(){const e=st.exam,qs=examQs();
-  if(e.review!=null){const i=e.review,q=qs[i],g=grade(q,e.ans[i]||{});
-    $("#q").innerHTML=`<div class="acts" style="margin-top:0"><button class="btn ghost" id="exback">← 回成績單</button></div>
-    <div class="qhead"><h2>第 ${i+1} 大題｜${q.t}</h2><span class="tag">得分 ${e.result[i].pts}/${e.result[i].max}</span></div>${qBody(q)}
-    <div class="res show ${g.all?"good":"meh"}">${g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・")}。綠色是答對，紅色是答錯。</div><div class="sol show">${solHtml(q)}</div>`;
-    applyVals(e.ans[i]||{});applyMarks(g.cells);sums();inputs().forEach(el=>el.disabled=true);return}
-  const tot=e.result.reduce((a,r)=>a+r.pts,0),used=e.end&&e.start?Math.round((e.end-e.start)/60000):0;
-  $("#q").innerHTML=`<div class="report"><div class="big"><span class="stamp ${tot>=60?"pass":"fail"}">${tot}</span><div><h2>${tot>=60?"及格":"未達 60 分"}</h2><p>總分 ${tot} / 100・用時 ${used} 分鐘・沒全對的題目已收進錯題本</p></div></div>
-  <div class="scroll"><table class="rep"><thead><tr><th>大題</th><th>得分</th><th>各部分</th><th></th></tr></thead><tbody>
-  ${qs.map((q,i)=>{const r=e.result[i];return`<tr><td>${i+1}. ${q.t}</td><td class="${r.all?"g":"b"}">${r.pts} / ${r.max}</td><td>${r.each.join("・")}</td><td><button class="btn ghost sm" data-rev="${i}">檢討</button></td></tr>`}).join("")}
-  </tbody></table></div>
-  <p class="note">各部分順序：試算表題為 反推・分錄・試算表；401 題為 銷項・進項・稅額計算。分數依答對比例估算，正式評分以考場標準為準。</p>
-  <div class="acts"><button class="btn" id="exagain">再考一次</button><button class="btn ghost" id="gowb">去錯題本練習</button></div></div>`}
-
 /* ---------- 快問快答 ---------- */
 const ACC={現金:["資產","D"],應收帳款:["資產","D"],設備成本:["資產","D"],預付保險費:["資產","D"],預付租金:["資產","D"],用品盤存:["資產","D"],累計折舊:["資產的減項","C"],應付帳款:["負債","C"],應付薪資:["負債","C"],預收服務收入:["負債","C"],預收租金:["負債","C"],業主資本:["業主權益","C"],服務收入:["收入","C"],其他服務收入:["收入","C"],租金收入:["收入","C"],保險費:["費用","D"],租金支出:["費用","D"],薪資支出:["費用","D"],水電費:["費用","D"],折舊:["費用","D"],文具用品:["費用","D"]};
 function genQuiz(seed){
@@ -289,18 +194,6 @@ function genQuiz(seed){
   });
   return out;
 }
-function drawQuiz(){
-  if(!st.quiz)st.quiz={seed:1+Math.floor(Math.random()*1e9),i:0,right:0,picked:null};
-  const z=st.quiz,qs=genQuiz(z.seed);
-  if(z.i>=qs.length){$("#q").innerHTML=`<div class="quiz"><div class="big"><span class="stamp ${z.right>=7?"pass":"fail"}">${z.right}/10</span><div><h2>${z.right===10?"全部答對":z.right>=7?"觀念很穩":"再來一組加強"}</h2><p>每組 10 題，題目每次隨機產生。</p></div></div><button class="btn" id="qzagain">再來一組</button></div>`;return}
-  const q=qs[z.i],p=z.picked;
-  $("#q").innerHTML=`<div class="quiz"><div class="qzbar"><span>第 ${z.i+1} / ${qs.length} 題</span><span>答對 ${z.right}</span></div>
-   <div class="meter"><i style="width:${z.i/qs.length*100}%"></i></div>
-   <h2 class="qzq">${q.q}</h2>
-   <div class="opts">${q.o.map((o,j)=>`<button class="opt-b ${p!=null?(j===q.a?"right":j===p?"wrong":""):""}" data-opt="${j}" ${p!=null?"disabled":""}>${o}</button>`).join("")}</div>
-   ${p!=null?`<div class="res show ${p===q.a?"good":"meh"}">${p===q.a?"答對了。":"答錯了。"}${q.exp}</div><div class="acts"><button class="btn" id="qznext">${z.i<qs.length-1?"下一題 →":"看結果"}</button></div>`:""}</div>`;
-}
-
 /* ---------- 列印 ---------- */
 function pBlank(q,n){
   if(q.tax){const t=(h,arr)=>`<table><thead><tr><th>${h}</th><th>未稅金額</th><th>稅額</th></tr></thead><tbody>${arr.map(r=>`<tr><td>${r[0]}</td><td></td><td></td></tr>`).join("")}</tbody></table>`;
@@ -314,8 +207,169 @@ function pAns(q,n){
   if(q.tax)return`<div class="pa"><h3>第 ${n} 題</h3><p>${q.s.concat(q.p).map(r=>`${r[0]} ${f(r[1])}／${f(r[2])}`).join("；")}</p><p>${q.c.map(r=>`${r[0]} ${f(r[1])}`).join("；")}</p>${q.sol.map(s=>`<p>${s}</p>`).join("")}</div>`;
   return`<div class="pa"><h3>第 ${n} 題</h3><p>反推：${Object.entries(q.unk).map(([a,[w,s]])=>`${a} ${f(w)}（${s==="D"?"借":"貸"}）`).join("；")}</p>${q.je.map(e=>`<p>${jeLine(e)}</p>`).join("")}
   <p>調整後：${q.post.map(r=>`${r[0]} ${r[1]!=null?"借 "+f(r[1]):"貸 "+f(r[2])}`).join("；")}</p>${q.sol.map(s=>`<p>${s}</p>`).join("")}</div>`}
+
+/* ---------- 導覽 ---------- */
+const ICON={
+ home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+ prac:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+ wb:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+ exam:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+ quiz:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>'};
+const NAV=[["home","首頁"],["prac","練習"],["wb","錯題本"],["exam","模擬考"],["quiz","快問快答"]];
+function drawNav(){
+  const h=NAV.map(([k,n])=>`<button class="nv" data-tab="${k}" aria-current="${st.tab===k?"page":"false"}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${n}${k==="wb"&&st.wb.length?`<i class="cnt">${st.wb.length}</i>`:""}</span></button>`).join("");
+  $("#nav").innerHTML=h;
+}
+let timer=null;
+function draw(){
+  drawNav();clearInterval(timer);
+  document.body.dataset.view=st.tab;
+  ({home:drawHome,prac:drawPractice,wb:drawPractice,exam:drawExam,quiz:drawQuiz}[st.tab]||drawHome)();
+}
+const PS=()=>st.tab==="wb"?"wb":st.set;
+
+/* ---------- 首頁 ---------- */
+function doneIn(set){const qs=set==="rnd"?gen(st.seed):set==="r2"?R2:R3;return qs.filter((_,j)=>st.res[set==="rnd"?`rnd${st.seed}:${j}`:`${set}:${j}`]==="ok").length}
+function drawHome(){
+  const rows=[["r2","第 2 回",R2.length,"6 大題・試算表＋401"],["r3","第 3 回",R3.length,"10 大題・試算表＋401"],["rnd","隨機練習",10,"每組 10 題，可無限換新"]];
+  const hist=st.hist||[],last=hist[hist.length-1],best=hist.reduce((a,h)=>Math.max(a,h.score),0);
+  const ql=st.qzlast;
+  $("#q").innerHTML=`<section class="home">
+  <div class="hello"><h1>人工記帳丙級<br>期末調整與 401 練習</h1><p>兩份模擬卷共 16 題，加上隨機題、錯題本、計時模擬考與觀念快問快答。直接在表格上作答，按「批改」就知道哪一格錯。</p></div>
+  <div class="cards">
+   <div class="card prog"><h2>題目練習</h2>
+    ${rows.map(([k,n,t,d])=>{const dn=doneIn(k);return`<button class="prow" data-go="${k}"><span class="pn"><b>${n}</b><small>${d}</small></span><span class="pb"><i style="width:${dn/t*100}%"></i></span><span class="pc">${dn}/${t}</span></button>`}).join("")}
+   </div>
+   <div class="card"><h2>錯題本</h2><p class="kpi">${st.wb.length}<small> 題待複習</small></p><p class="note">沒全對的題目自動收進來，答到全對自動移出。</p><button class="btn ${st.wb.length?"":"ghost"}" data-tab="wb">${st.wb.length?"開始複習":"查看錯題本"}</button></div>
+   <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button></div>
+   <div class="card"><h2>快問快答</h2><p class="kpi">${ql!=null?ql+"/10<small> 上一組</small>":"未答<small> 每組 10 題</small>"}</p><p class="note">科目分類、借貸方向、調整方式、折舊與 401 換算。</p><button class="btn ghost" data-tab="quiz">來一組</button></div>
+  </div>
+  <h2 class="sec">四種調整的判斷口訣</h2>
+  <div class="tgrid">
+   <div><b>原列資產或負債 → 以實轉虛</b>預付款、預收款先記在實帳戶。期末把<em>已發生</em>的部分轉成費用或收入。</div>
+   <div><b>原列費用或收入 → 以虛轉實</b>付款、收款時全記虛帳戶。期末把<em>尚未發生</em>的部分轉回預付或預收。</div>
+   <div><b>應計項目</b>已發生未入帳：借費用、貸應付；或借應收、貸收入。</div>
+   <div><b>折舊與用品</b>折舊＝（成本－殘值）÷ 年限 × 月數/12。用品耗用＝帳上－盤存。</div>
+   <div><b>401 含稅換算</b>含稅 ÷ 1.05＝未稅；稅額＝未稅 × 5%。應納＝銷項－進項－上期留抵，負數轉為留抵。</div>
+   <div><b>作答順序</b>反推待求餘額與方向 → 寫調整分錄 → 逐科編調整後試算表，最後確認借貸合計相等。</div>
+  </div>
+  <details id="howto"><summary>安裝到手機桌面、離線使用</summary><ol>
+   <li><b>iPhone／iPad</b>：用 Safari 開啟本網頁，點下方「分享」，選「加入主畫面」。</li>
+   <li><b>Android</b>：用 Chrome 開啟，點右上角「⋮」，選「安裝應用程式」或「加到主畫面」。</li>
+   <li>安裝後只要開過一次，之後沒有網路也能練習。作答進度存在這台裝置上。</li></ol></details>
+  <p class="foot">題目與詳解取自兩份 14901 橫式雙欄模擬卷；隨機題與快問快答由程式依相同題型產生。</p>
+  </section>`;
+}
+
+/* ---------- 練習 ---------- */
+let hintN=0,removedCur=false;
+function drawPractice(){
+  const set=PS(),qs=qsOf(set);hintN=0;removedCur=false;
+  const seg=st.tab==="wb"?`<h2 class="vt">錯題本<small>${st.wb.length} 題</small></h2>`
+    :`<div class="seg" role="tablist">${[["r2","第 2 回"],["r3","第 3 回"],["rnd","隨機練習"]].map(([k,n])=>`<button role="tab" aria-selected="${st.set===k}" data-set="${k}">${n}</button>`).join("")}</div>`;
+  if(!qs.length){$("#q").innerHTML=`<div class="phead">${seg}</div><div class="empty"><h2>目前沒有錯題</h2><p>練習或模擬考批改後，沒有全對的題目會自動收進這裡；答到全對時自動移出。</p><button class="btn" data-tab="prac">去練習</button></div>`;return}
+  let i=Math.min(st.idx[set]||0,qs.length-1);st.idx[set]=i;
+  const q=qs[i],k=keyOf(set,i),done=qs.filter((_,j)=>st.res[keyOf(set,j)]==="ok").length;
+  const chips=qs.map((x,j)=>{const s=st.res[keyOf(set,j)];return`<button class="chip ${s==="ok"?"done":s==="bad"?"part":""}" aria-current="${j===i}" data-q="${j}" title="${x.t}">${j+1}</button>`}).join("");
+  const src=set==="wb"?(st.wb[i].k.startsWith("rnd")?"隨機題":st.wb[i].k.startsWith("r2")?"第 2 回":"第 3 回"):SETS[set].name;
+  $("#q").innerHTML=`<div class="phead">${seg}<span class="score">全對 ${done}/${qs.length}</span>${set==="rnd"?`<button class="btn ghost sm" id="newset">換一組新題目</button>`:""}</div>
+  <div class="chips">${chips}</div>
+  <div class="qhead"><div><span class="tag">${src}・${q.tax?"401 填表":"試算表與期末調整"}</span><h2>第 ${i+1} 題　${q.t}</h2></div>
+   <div class="arrows"><button class="btn ghost sm" id="prev" ${i?"":"disabled"} aria-label="上一題">‹</button><button class="btn ghost sm" id="next2" aria-label="下一題">›</button></div></div>
+  ${qBody(q)}
+  <div class="fb"><div class="res" id="res"></div><div class="hints" id="hints"></div><div class="sol" id="sol"><h3>詳解</h3>${solHtml(q)}</div></div>
+  <div class="dock"><div class="dk">
+   <button class="btn" id="chk">批改</button><button class="btn ghost" id="hint">提示</button><button class="btn ghost" id="show">詳解</button>
+   <details class="more"><summary class="btn ghost">更多</summary><div class="menu">
+    <button id="fill">填入答案</button><button id="clr">清空重做</button><button id="pr1">列印本題</button><button id="prall">列印${set==="wb"?"全部錯題":"整回"}空白卷</button>
+    <label class="ck"><input type="checkbox" id="pans" ${st.pans?"checked":""}> 列印時附解答</label></div></details>
+   <button class="btn ghost nx" id="next">下一題<span class="ar"> →</span></button></div></div>`;
+  applyVals(st.draft[k]);sums();
+}
+function pCur(){const set=PS(),qs=qsOf(set),i=st.idx[set];return{set,qs,i,q:qs[i],k:keyOf(set,i),w:wOf(set,i)}}
+function doGrade(){
+  const{set,q,k,w,i}=pCur(),g=grade(q,collect());applyMarks(g.cells);
+  const sc=score(q,g,w);st.res[k]=g.all?"ok":"bad";
+  let note="";
+  if(g.all){if(dropWrong(k)){note="，已從錯題本移出";if(set==="wb")removedCur=true}}else{addWrong(k,q,w);note="，已收進錯題本"}
+  save();
+  const r=$("#res");r.className="res show "+(g.all?"good":"meh");
+  const pt=g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・");
+  r.innerHTML=g.all?`<span class="stamp">全對</span><span>每一格都正確${note}。<small>${pt}</small></span>`:`<span class="stamp">${sc.pts}/${sc.max}</span><span>紅色格子還要再算一次${note}。<small>${pt}（依原卷配分估算）</small></span>`;
+  if(!removedCur){const c=document.querySelector(`.chip[data-q="${i}"]`);if(c){c.classList.remove("done","part");c.classList.add(g.all?"done":"part")}}
+  const s=$(".score");if(s)s.textContent=`全對 ${q&&pCur().qs.filter((_,j)=>st.res[keyOf(set,j)]==="ok").length}/${pCur().qs.length}`;
+  drawNav();r.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function doHint(){const{q}=pCur(),hs=hintsOf(q);if(hintN>=hs.length)return;hintN++;
+  $("#hints").innerHTML=hs.slice(0,hintN).map((h,j)=>`<p class="${h.startsWith("[借]")?"je":""}"><b>提示 ${j+1}</b>${h}</p>`).join("");
+  byId("hint").textContent=hintN>=hs.length?"提示已完":`提示 ${hintN}/${hs.length}`;$("#hints").lastElementChild.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function go(d){const{set,qs,i}=pCur();if(set==="wb"&&removedCur&&d>0)st.idx.wb=Math.min(i,Math.max(0,st.wb.length-1));else st.idx[set]=(i+d+qs.length)%qs.length;save();draw();scrollTo({top:0,behavior:"smooth"})}
+
+/* ---------- 模擬考 ---------- */
+function examQs(){const e=st.exam;return e.src==="r2"?R2:e.src==="r3"?R3:gen(e.seed)}
+const examKey=i=>{const e=st.exam;return e.src==="rnd"?`rnd${e.seed}:${i}`:`${e.src}:${i}`};
+const exW=()=>st.exam.src==="r2"?"2":"3";
+const SRCN={r2:"第 2 回",r3:"第 3 回",rnd:"隨機新卷"};
+function drawExam(){
+  const e=st.exam;
+  if(!e){const hist=(st.hist||[]).slice().reverse();
+    $("#q").innerHTML=`<div class="exstart"><div class="card"><h2 class="vt">模擬考</h2><p>計時作答，考試中不能批改或看詳解，交卷後才顯示成績與每題失分。</p>
+    <div class="opt"><span>試卷</span><label><input type="radio" name="src" value="r2" checked> 第 2 回（6 大題）</label><label><input type="radio" name="src" value="r3"> 第 3 回（10 大題）</label><label><input type="radio" name="src" value="rnd"> 隨機新卷（10 大題）</label></div>
+    <div class="opt"><span>時間</span><label><input type="radio" name="min" value="60"> 60 分鐘</label><label><input type="radio" name="min" value="90" checked> 90 分鐘</label><label><input type="radio" name="min" value="120"> 120 分鐘</label><label><input type="radio" name="min" value="0"> 不計時</label></div>
+    <button class="btn" id="exgo">開始考試</button>
+    <p class="note">配分：第 2 回每題試算表 16 分（反推 4、分錄 6、試算表 6），401 20 分；第 3 回與隨機卷每題 10 分（反推 2、分錄 4、試算表 4；401 銷項 3、進項 3、稅額 4）。各部分依答對比例給分。</p></div>
+    <div class="card"><h2>考試紀錄</h2>${hist.length?`<table class="rep"><thead><tr><th>日期</th><th>試卷</th><th>分數</th></tr></thead><tbody>${hist.slice(0,10).map(h=>`<tr><td>${h.d}</td><td>${SRCN[h.src]}</td><td class="${h.score>=60?"g":"b"}">${h.score}</td></tr>`).join("")}</tbody></table>`:`<p class="note">還沒有紀錄。交卷後會在這裡列出最近 10 次成績。</p>`}</div></div>`;return}
+  const qs=examQs();if(e.done)return drawReport();
+  const i=e.i,q=qs[i],w=W[exW()];
+  const chips=qs.map((x,j)=>{const has=e.ans[j]&&Object.keys(e.ans[j]).length;return`<button class="chip ${has?"filled":""}" aria-current="${j===i}" data-eq="${j}">${j+1}</button>`}).join("");
+  $("#q").innerHTML=`<div class="exbar"><span class="clock" id="clock"></span><span class="exn">${SRCN[e.src]}</span><span class="exsub" id="exsub"><button class="btn sm" id="exsubmit">交卷</button></span></div>
+  <div class="chips">${chips}</div>
+  <div class="qhead"><div><span class="tag">${q.tax?"401 填表":"試算表與期末調整"}・${(q.tax?w.tax:w.tb).reduce((a,b)=>a+b)} 分</span><h2>第 ${i+1} 大題　${q.t}</h2></div></div>
+  ${qBody(q)}
+  <div class="dock"><div class="dk ex"><button class="btn ghost" id="exprev" ${i?"":"disabled"}>← 上一題</button><button class="btn" id="exnext" ${i<qs.length-1?"":"disabled"}>下一題 →</button><button class="btn warn nx" id="exquit">放棄考試</button></div></div>`;
+  applyVals(e.ans[i]);sums();tick();if(e.mins)timer=setInterval(tick,1000);
+}
+function tick(){const e=st.exam,c=byId("clock");if(!e||e.done||!c)return;
+  if(!e.mins){c.textContent="不計時";return}
+  const left=Math.round((e.start+e.mins*60000-Date.now())/1000);
+  if(left<=0){clearInterval(timer);submitExam();return}
+  c.textContent=`剩 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;c.classList.toggle("late",left<300)}
+function submitExam(){const e=st.exam,qs=examQs();
+  e.result=qs.map((q,i)=>{const g=grade(q,e.ans[i]||{}),s=score(q,g,exW());if(!g.all)addWrong(examKey(i),q,exW());else dropWrong(examKey(i));st.res[examKey(i)]=g.all?"ok":"bad";return{pts:s.pts,max:s.max,each:s.each,all:g.all}});
+  e.done=true;e.review=null;e.end=Date.now();
+  const dt=new Date();st.hist=(st.hist||[]).concat({d:`${dt.getMonth()+1}/${dt.getDate()}`,src:e.src,score:e.result.reduce((a,r)=>a+r.pts,0)}).slice(-30);
+  save();draw()}
+function drawReport(){const e=st.exam,qs=examQs();
+  if(e.review!=null){const i=e.review,q=qs[i],g=grade(q,e.ans[i]||{});
+    $("#q").innerHTML=`<div class="phead"><button class="btn ghost sm" id="exback">← 回成績單</button><span class="score">得分 ${e.result[i].pts}/${e.result[i].max}</span></div>
+    <div class="qhead"><div><span class="tag">檢討</span><h2>第 ${i+1} 大題　${q.t}</h2></div></div>${qBody(q)}
+    <div class="fb"><div class="res show ${g.all?"good":"meh"}"><span>${g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・")}。<small>綠色是答對，紅色是答錯。</small></span></div><div class="sol show"><h3>詳解</h3>${solHtml(q)}</div></div>`;
+    applyVals(e.ans[i]||{});applyMarks(g.cells);sums();inputs().forEach(el=>el.disabled=true);return}
+  const tot=e.result.reduce((a,r)=>a+r.pts,0),used=e.end&&e.start?Math.round((e.end-e.start)/60000):0;
+  $("#q").innerHTML=`<div class="report"><div class="big"><span class="stamp ${tot>=60?"pass":"fail"}">${tot}</span><div><h2>${tot>=60?"及格":"未達 60 分"}</h2><p>${SRCN[e.src]}・總分 ${tot} / 100・用時 ${used} 分鐘<br>沒全對的題目已收進錯題本。</p></div></div>
+  <div class="scroll"><table class="rep"><thead><tr><th>大題</th><th>得分</th><th>各部分</th><th></th></tr></thead><tbody>
+  ${qs.map((q,i)=>{const r=e.result[i];return`<tr><td>${i+1}. ${q.t}</td><td class="${r.all?"g":"b"}">${r.pts} / ${r.max}</td><td>${r.each.join("・")}</td><td><button class="btn ghost sm" data-rev="${i}">檢討</button></td></tr>`}).join("")}
+  </tbody></table></div>
+  <p class="note">各部分順序：試算表題為 反推・分錄・試算表；401 題為 銷項・進項・稅額計算。分數依答對比例估算，正式評分以考場標準為準。</p>
+  <div class="acts"><button class="btn" id="exagain">再考一次</button><button class="btn ghost" data-tab="wb">去錯題本練習</button></div></div>`}
+
+/* ---------- 快問快答畫面 ---------- */
+function drawQuiz(){
+  if(!st.quiz)st.quiz={seed:1+Math.floor(Math.random()*1e9),i:0,right:0,picked:null};
+  const z=st.quiz,qs=genQuiz(z.seed);
+  if(z.i>=qs.length){st.qzlast=z.right;save();$("#q").innerHTML=`<div class="quiz"><div class="big"><span class="stamp ${z.right>=7?"pass":"fail"}">${z.right}/10</span><div><h2>${z.right===10?"全部答對":z.right>=7?"觀念很穩":"再來一組加強"}</h2><p>每組 10 題，題目每次隨機產生。</p></div></div><button class="btn" id="qzagain">再來一組</button></div>`;return}
+  const q=qs[z.i],p=z.picked;
+  $("#q").innerHTML=`<div class="quiz"><div class="qzbar"><span>快問快答・第 ${z.i+1} / ${qs.length} 題</span><span>答對 ${z.right}</span></div>
+   <div class="meter"><i style="width:${(z.i+(p!=null?1:0))/qs.length*100}%"></i></div>
+   <h2 class="qzq">${q.q}</h2>
+   <div class="opts">${q.o.map((o,j)=>`<button class="opt-b ${p!=null?(j===q.a?"right":j===p?"wrong":""):""}" data-opt="${j}" ${p!=null?"disabled":""}><b>${"ABCD"[j]}</b>${o}</button>`).join("")}</div>
+   ${p!=null?`<div class="res show ${p===q.a?"good":"meh"}"><span>${p===q.a?"答對了。":"答錯了。"}${q.exp}</span></div><div class="acts"><button class="btn" id="qznext">${z.i<qs.length-1?"下一題 →":"看結果"}</button></div>`:""}</div>`;
+}
+
+/* ---------- 列印 ---------- */
 function doPrint(qs,title,start){
   $("#print").innerHTML=`<h1>${title}</h1><p>姓名＿＿＿＿＿＿　日期＿＿＿＿＿＿　得分＿＿＿＿</p>`+qs.map((q,i)=>pBlank(q,start+i)).join("")+(st.pans?`<section class="pq"><h2>解答</h2>${qs.map((q,i)=>pAns(q,start+i)).join("")}</section>`:"");
+  const m=document.querySelector("details.more");if(m)m.open=false;
   if(window.self!==window.top){const r=$("#res");if(r){r.className="res show meh";r.textContent="在 Claude 預覽視窗裡無法列印，請用 GitHub Pages 網址開啟後再按列印。"}}
   try{window.print()}catch(e){}
 }
@@ -323,53 +377,59 @@ function doPrint(qs,title,start){
 /* ---------- 事件 ---------- */
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
-  if(b.dataset.tab){st.tab=b.dataset.tab;save();draw();return}
-  if(b.dataset.q!=null){st.idx[st.tab]=+b.dataset.q;save();draw();return}
+  if(b.dataset.tab){st.tab=b.dataset.tab;save();draw();scrollTo(0,0);return}
+  if(b.dataset.go){st.tab="prac";st.set=b.dataset.go;save();draw();scrollTo(0,0);return}
+  if(b.dataset.set){st.set=b.dataset.set;save();draw();return}
+  if(b.dataset.q!=null){st.idx[PS()]=+b.dataset.q;save();draw();return}
   if(b.dataset.eq!=null){st.exam.i=+b.dataset.eq;save();draw();return}
   if(b.dataset.rev!=null){st.exam.review=+b.dataset.rev;save();draw();scrollTo(0,0);return}
   if(b.dataset.opt!=null){const z=st.quiz,q=genQuiz(z.seed)[z.i];z.picked=+b.dataset.opt;if(z.picked===q.a)z.right++;save();draw();return}
+  const close=()=>{const m=document.querySelector("details.more");if(m)m.open=false};
   switch(b.id){
     case"chk":return doGrade();
     case"hint":return doHint();
-    case"show":return $("#sol").classList.toggle("show");
-    case"fill":{applyVals(answerVals(pCur().q));inputs().forEach(el=>el.classList.remove("ok","bad"));st.draft[pCur().k]=collect();save();sums();$("#sol").classList.add("show");return}
-    case"clr":{const{k}=pCur();inputs().forEach(el=>{el.value="";el.classList.remove("ok","bad")});delete st.res[k];delete st.draft[k];save();sums();$("#res").className="res";$("#sol").classList.remove("show");$("#hints").innerHTML="";hintN=0;byId("hint").textContent="提示";drawTabs();return}
-    case"next":{const{tab,qs,i}=pCur();if(tab==="wb"&&removedCur){st.idx.wb=Math.min(i,Math.max(0,st.wb.length-1))}else if(i<qs.length-1)st.idx[tab]=i+1;else st.idx[tab]=0;save();draw();scrollTo({top:0,behavior:"smooth"});return}
+    case"show":{const s=$("#sol");s.classList.toggle("show");if(s.classList.contains("show"))s.scrollIntoView({behavior:"smooth",block:"nearest"});return}
+    case"fill":{close();applyVals(answerVals(pCur().q));inputs().forEach(el=>el.classList.remove("ok","bad"));st.draft[pCur().k]=collect();save();sums();$("#sol").classList.add("show");return}
+    case"clr":{close();const{k}=pCur();inputs().forEach(el=>{el.value="";el.classList.remove("ok","bad")});delete st.res[k];delete st.draft[k];save();sums();$("#res").className="res";$("#sol").classList.remove("show");$("#hints").innerHTML="";hintN=0;byId("hint").textContent="提示";return}
+    case"next":case"next2":return go(1);
+    case"prev":return go(-1);
     case"newset":{st.seed=1+Math.floor(Math.random()*1e9);st.idx.rnd=0;save();draw();return}
-    case"pr1":{const{q,i,tab}=pCur();return doPrint([q],`人工記帳丙級・${SETS[tab].name}`,i+1)}
-    case"prall":{const{qs,tab}=pCur();return doPrint(qs,`人工記帳丙級・${SETS[tab].name}`,1)}
+    case"pr1":{const{q,i,set}=pCur();return doPrint([q],`人工記帳丙級・${SETS[set].name}`,i+1)}
+    case"prall":{const{qs,set}=pCur();return doPrint(qs,`人工記帳丙級・${SETS[set].name}`,1)}
     case"exgo":{const src=$('input[name="src"]:checked').value,mins=+$('input[name="min"]:checked').value;st.exam={src,seed:1+Math.floor(Math.random()*1e9),mins,start:Date.now(),i:0,ans:{},done:false};save();draw();return}
-    case"exprev":st.exam.i--;save();draw();return;
+    case"exprev":st.exam.i--;save();draw();scrollTo(0,0);return;
     case"exnext":st.exam.i++;save();draw();scrollTo(0,0);return;
     case"exsubmit":{const n=examQs().filter((_,j)=>!(st.exam.ans[j]&&Object.keys(st.exam.ans[j]).length)).length;
-      $("#exsub").innerHTML=`<span>${n?`還有 ${n} 題沒作答。`:""}確定交卷？</span><button class="btn sm" id="exok">確定交卷</button><button class="btn ghost sm" id="excancel">繼續作答</button>`;return}
+      $("#exsub").innerHTML=`<span class="warnt">${n?`還有 ${n} 題沒作答，`:""}確定交卷？</span><button class="btn sm" id="exok">確定</button><button class="btn ghost sm" id="excancel">取消</button>`;return}
     case"excancel":$("#exsub").innerHTML=`<button class="btn sm" id="exsubmit">交卷</button>`;return;
     case"exok":return submitExam();
     case"exquit":{b.id="exquit2";b.textContent="確定放棄？再按一次";return}
     case"exquit2":case"exagain":st.exam=null;save();draw();return;
     case"exback":st.exam.review=null;save();draw();return;
-    case"gowb":st.tab="wb";save();draw();return;
     case"qznext":st.quiz.i++;st.quiz.picked=null;save();draw();return;
     case"qzagain":st.quiz=null;save();draw();return;
     case"inst":return doInstall();
   }
 });
 document.addEventListener("input",ev=>{const el=ev.target;if(el.id==="pans"){st.pans=el.checked;save();return}
-  if(!el.closest("#q"))return;el.classList.remove("ok","bad");sums();
+  if(!el.closest(".grid"))return;el.classList.remove("ok","bad");sums();
   if(st.tab==="exam"&&st.exam&&!st.exam.done){st.exam.ans[st.exam.i]=collect();save();
     const c=document.querySelector(`.chip[data-eq="${st.exam.i}"]`);if(c)c.classList.toggle("filled",Object.keys(st.exam.ans[st.exam.i]).length>0)}
-  else if(["r2","r3","rnd","wb"].includes(st.tab)){st.draft[pCur().k]=collect();save()}});
+  else if(st.tab==="prac"||st.tab==="wb"){st.draft[pCur().k]=collect();save()}});
 document.addEventListener("change",ev=>ev.target.dispatchEvent(new Event("input",{bubbles:true})),true);
 document.addEventListener("blur",ev=>{const el=ev.target;if(el.classList&&el.classList.contains("amt")){const v=num(el.value);if(v!=null&&!isNaN(v))el.value=f(v)}},true);
+document.addEventListener("click",ev=>{const m=document.querySelector("details.more[open]");if(m&&!m.contains(ev.target))m.open=false});
 
 /* ---------- 安裝到手機 ---------- */
 let deferred=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;byId("inst").hidden=false});
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.navigator.standalone;
 if(isIOS&&window.self===window.top)byId("inst").hidden=false;
-function doInstall(){if(deferred){deferred.prompt();deferred=null;byId("inst").hidden=true;return}const d=byId("howto");d.open=true;d.scrollIntoView({behavior:"smooth"})}
+function doInstall(){if(deferred){deferred.prompt();deferred=null;byId("inst").hidden=true;return}st.tab="home";save();draw();const d=byId("howto");d.open=true;d.scrollIntoView({behavior:"smooth"})}
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.self===window.top){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 
-if(!TABS.some(t=>t[0]===st.tab))st.tab="r2";
+if(["r2","r3","rnd"].includes(st.tab)){st.set=st.tab;st.tab="prac"}
+if(!["r2","r3","rnd"].includes(st.set))st.set="r2";
+if(!NAV.some(t=>t[0]===st.tab))st.tab="home";
 draw();
 }
