@@ -91,7 +91,7 @@ try{const old=JSON.parse(localStorage.getItem("ab14901-v1")||"null");if(old&&old
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
-const SETS={r2:{name:"第 2 回",w:"2"},r3:{name:"第 3 回",w:"3"},rnd:{name:"隨機練習",w:"3"},wb:{name:"錯題本",w:"3"}};
+const SETS={r2:{name:"練習 1",w:"2"},r3:{name:"練習 2",w:"3"},rnd:{name:"隨機練習",w:"3"},wb:{name:"錯題本",w:"3"}};
 function qsOf(tab){return tab==="r2"?R2:tab==="r3"?R3:tab==="rnd"?gen(st.seed):st.wb.map(x=>x.q)}
 function keyOf(tab,i){return tab==="rnd"?`rnd${st.seed}:${i}`:tab==="wb"?(st.wb[i]&&st.wb[i].k):`${tab}:${i}`}
 function wOf(tab,i){return tab==="wb"?(st.wb[i]&&st.wb[i].w)||"3":SETS[tab].w}
@@ -231,7 +231,7 @@ const PS=()=>st.tab==="wb"?"wb":st.set;
 /* ---------- 首頁 ---------- */
 function doneIn(set){const qs=set==="rnd"?gen(st.seed):set==="r2"?R2:R3;return qs.filter((_,j)=>st.res[set==="rnd"?`rnd${st.seed}:${j}`:`${set}:${j}`]==="ok").length}
 function drawHome(){
-  const rows=[["r2","第 2 回",R2.length,"6 大題・試算表＋401"],["r3","第 3 回",R3.length,"10 大題・試算表＋401"],["rnd","隨機練習",10,"每組 10 題，可無限換新"]];
+  const rows=[["r2","練習 1",R2.length,"6 大題・試算表＋401"],["r3","練習 2",R3.length,"10 大題・試算表＋401"],["rnd","隨機練習",10,"每組 10 題，可無限換新"]];
   const hist=st.hist||[],last=hist[hist.length-1],best=hist.reduce((a,h)=>Math.max(a,h.score),0);
   const ql=st.qzlast;
   $("#q").innerHTML=`<section class="home">
@@ -266,12 +266,12 @@ let hintN=0,removedCur=false;
 function drawPractice(){
   const set=PS(),qs=qsOf(set);hintN=0;removedCur=false;
   const seg=st.tab==="wb"?`<h2 class="vt">錯題本<small>${st.wb.length} 題</small></h2>`
-    :`<div class="seg" role="tablist">${[["r2","第 2 回"],["r3","第 3 回"],["rnd","隨機練習"]].map(([k,n])=>`<button role="tab" aria-selected="${st.set===k}" data-set="${k}">${n}</button>`).join("")}</div>`;
+    :`<div class="seg" role="tablist">${[["r2","練習 1"],["r3","練習 2"],["rnd","隨機練習"]].map(([k,n])=>`<button role="tab" aria-selected="${st.set===k}" data-set="${k}">${n}</button>`).join("")}</div>`;
   if(!qs.length){$("#q").innerHTML=`<div class="phead">${seg}</div><div class="empty"><h2>目前沒有錯題</h2><p>練習或模擬考批改後，沒有全對的題目會自動收進這裡；答到全對時自動移出。</p><button class="btn" data-tab="prac">去練習</button></div>`;return}
   let i=Math.min(st.idx[set]||0,qs.length-1);st.idx[set]=i;
   const q=qs[i],k=keyOf(set,i),done=qs.filter((_,j)=>st.res[keyOf(set,j)]==="ok").length;
   const chips=qs.map((x,j)=>{const s=st.res[keyOf(set,j)];return`<button class="chip ${s==="ok"?"done":s==="bad"?"part":""}" aria-current="${j===i}" data-q="${j}" title="${x.t}">${j+1}</button>`}).join("");
-  const src=set==="wb"?(st.wb[i].k.startsWith("rnd")?"隨機題":st.wb[i].k.startsWith("r2")?"第 2 回":"第 3 回"):SETS[set].name;
+  const src=set==="wb"?(st.wb[i].k.startsWith("rnd")?"隨機題":st.wb[i].k.startsWith("r2")?"練習 1":"練習 2"):SETS[set].name;
   $("#q").innerHTML=`<div class="phead">${seg}<span class="score">全對 ${done}/${qs.length}</span>${set==="rnd"?`<button class="btn ghost sm" id="newset">換一組新題目</button>`:""}</div>
   <div class="chips">${chips}</div>
   <div class="qhead"><div><span class="tag">${src}・${q.tax?"401 填表":"試算表與期末調整"}</span><h2>第 ${i+1} 題　${q.t}</h2></div>
@@ -309,15 +309,15 @@ function go(d){const{set,qs,i}=pCur();if(set==="wb"&&removedCur&&d>0)st.idx.wb=M
 function examQs(){const e=st.exam;return e.src==="r2"?R2:e.src==="r3"?R3:gen(e.seed)}
 const examKey=i=>{const e=st.exam;return e.src==="rnd"?`rnd${e.seed}:${i}`:`${e.src}:${i}`};
 const exW=()=>st.exam.src==="r2"?"2":"3";
-const SRCN={r2:"第 2 回",r3:"第 3 回",rnd:"隨機新卷"};
+const SRCN={r2:"練習 1",r3:"練習 2",rnd:"隨機新卷"};
 function drawExam(){
   const e=st.exam;
   if(!e){const hist=(st.hist||[]).slice().reverse();
     $("#q").innerHTML=`<div class="exstart"><div class="card"><h2 class="vt">模擬考</h2><p>計時作答，考試中不能批改或看詳解，交卷後才顯示成績與每題失分。</p>
-    <div class="opt"><span>試卷</span><label><input type="radio" name="src" value="r2" checked> 第 2 回（6 大題）</label><label><input type="radio" name="src" value="r3"> 第 3 回（10 大題）</label><label><input type="radio" name="src" value="rnd"> 隨機新卷（10 大題）</label></div>
+    <div class="opt"><span>試卷</span><label><input type="radio" name="src" value="r2" checked> 練習 1（6 大題）</label><label><input type="radio" name="src" value="r3"> 練習 2（10 大題）</label><label><input type="radio" name="src" value="rnd"> 隨機新卷（10 大題）</label></div>
     <div class="opt"><span>時間</span><label><input type="radio" name="min" value="60"> 60 分鐘</label><label><input type="radio" name="min" value="90" checked> 90 分鐘</label><label><input type="radio" name="min" value="120"> 120 分鐘</label><label><input type="radio" name="min" value="0"> 不計時</label></div>
     <button class="btn" id="exgo">開始考試</button>
-    <p class="note">配分：第 2 回每題試算表 16 分（反推 4、分錄 6、試算表 6），401 20 分；第 3 回與隨機卷每題 10 分（反推 2、分錄 4、試算表 4；401 銷項 3、進項 3、稅額 4）。各部分依答對比例給分。</p></div>
+    <p class="note">配分：練習 1每題試算表 16 分（反推 4、分錄 6、試算表 6），401 20 分；練習 2與隨機卷每題 10 分（反推 2、分錄 4、試算表 4；401 銷項 3、進項 3、稅額 4）。各部分依答對比例給分。</p></div>
     <div class="card"><h2>考試紀錄</h2>${hist.length?`<table class="rep"><thead><tr><th>日期</th><th>試卷</th><th>分數</th></tr></thead><tbody>${hist.slice(0,10).map(h=>`<tr><td>${h.d}</td><td>${SRCN[h.src]}</td><td class="${h.score>=60?"g":"b"}">${h.score}</td></tr>`).join("")}</tbody></table>`:`<p class="note">還沒有紀錄。交卷後會在這裡列出最近 10 次成績。</p>`}</div></div>`;return}
   const qs=examQs();if(e.done)return drawReport();
   const i=e.i,q=qs[i],w=W[exW()];
