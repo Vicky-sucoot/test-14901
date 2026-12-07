@@ -92,6 +92,28 @@ details#howto,details#scope{margin-top:16px;border:1px solid var(--line);border-
 summary{font-weight:700;cursor:pointer}
 details ol{margin:8px 0 0;padding-left:1.4em}
 .foot{font-size:13px;color:var(--mut);margin:20px 0 0}
+.skb{margin-top:8px}
+.prow.skr{grid-template-columns:minmax(0,1fr) auto}
+.prow.skr .pn b small{display:inline;margin-left:8px;font-weight:400}
+.prow.skr .pn>small{line-height:1.55;margin-top:2px}
+.skp h1.vt small{font-size:15px;color:var(--mut);font-weight:400}
+.skq{margin-top:18px}
+.skq h2{font-size:19px;margin:0 0 10px}
+.skst p,.ska p{margin:8px 0;line-height:1.7}
+.skst p.nt,.ska p.nt{font-size:14px;color:var(--mut);background:var(--bg);border-left:3px solid var(--line);padding:6px 10px}
+table.sk{border-collapse:collapse;margin:10px 0;font-size:15px;min-width:min(100%,22em)}
+table.sk th,table.sk td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top;line-height:1.5;white-space:nowrap}
+table.sk .w{white-space:normal;min-width:12em}
+table.sk th{background:var(--tint);font-weight:700}
+table.sk tr.h td,table.sk tr.h th{background:var(--tint);font-weight:700}
+table.sk td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ska{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.ska summary{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border:1.5px solid var(--blue);border-radius:8px;color:var(--blue);font-weight:700;cursor:pointer;list-style:none}
+.ska summary::-webkit-details-marker{display:none}
+.ska[open] summary{background:var(--tint)}
+.ska .banner{margin:12px 0 6px}
+.skself{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:700}
+.skself input{width:4.5em;min-height:44px;font:inherit;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
 /* practice */
 .phead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
 .seg{display:inline-flex;border:1.5px solid var(--blue);border-radius:10px;overflow:hidden}
@@ -310,7 +332,7 @@ body.lock{overflow:hidden}
 <div id="print"></div>
 <div id="modal" hidden></div>
 <script src="qrcode.js"></script>
-<script src="data.js"></script><script src="xk.js"></script><script src="xk-past.js"></script>
+<script src="data.js"></script><script src="xk.js"></script><script src="xk-past.js"></script><script src="shu-past.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

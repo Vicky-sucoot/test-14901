@@ -107,7 +107,7 @@ window.__gen={gen,postFrom};
 
 /* ---------- 狀態 ---------- */
 const KEY="ab14901-v2";
-const DEFAULTS=()=>({tab:"home",set:"r2",gv:2,jseed:1+Math.floor(Math.random()*1e9),focus:"all",first:{},filled:{},examSeed:null,hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false});
+const DEFAULTS=()=>({tab:"home",set:"r2",gv:2,jseed:1+Math.floor(Math.random()*1e9),focus:"all",first:{},filled:{},examSeed:null,hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false,sks:{},skp:null});
 let st=DEFAULTS();
 function norm(){const d=DEFAULTS();for(const k in d)if(st[k]==null&&d[k]!=null)st[k]=d[k];st.idx=Object.assign(d.idx,{jr:0},st.idx);if(!FOC[st.focus])st.focus="all"}
 try{const old=JSON.parse(localStorage.getItem("ab14901-v1")||"null");if(old&&old.draft){for(const k in old.draft)st.draft[k.replace(/^0-/,"r2:").replace(/^1-/,"r3:")]=old.draft[k]}}catch(e){}
@@ -487,14 +487,14 @@ const ICON={
  xk:'<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>'};
 const NAV=[["home","首頁"],["prac","練習"],["wb","錯題本"],["exam","模擬考"],["xk","學科"]];
 function drawNav(){
-  const h=NAV.map(([k,n])=>`<button class="nv" data-tab="${k}" aria-current="${st.tab===k||k==="xk"&&st.tab==="quiz"?"page":"false"}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${n}${k==="wb"&&st.wb.length?`<i class="cnt">${st.wb.length}</i>`:""}</span></button>`).join("");
+  const h=NAV.map(([k,n])=>`<button class="nv" data-tab="${k}" aria-current="${st.tab===k||k==="xk"&&st.tab==="quiz"||k==="exam"&&st.tab==="sk"?"page":"false"}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${n}${k==="wb"&&st.wb.length?`<i class="cnt">${st.wb.length}</i>`:""}</span></button>`).join("");
   $("#nav").innerHTML=h;
 }
 let timer=null;
 function draw(){
   drawNav();clearInterval(timer);
   document.body.dataset.view=st.tab;
-  ({home:drawHome,prac:drawPractice,wb:drawPractice,exam:drawExam,quiz:drawQuiz,xk:drawXK}[st.tab]||drawHome)();
+  ({home:drawHome,prac:drawPractice,wb:drawPractice,exam:drawExam,quiz:drawQuiz,xk:drawXK,sk:drawSK}[st.tab]||drawHome)();
 }
 const PS=()=>st.tab==="wb"?"wb":st.set;
 
@@ -511,7 +511,7 @@ function drawHome(){
     ${rows.map(([k,n,t,d])=>{const dn=doneIn(k);return`<button class="prow" data-go="${k}"><span class="pn"><b>${n}</b><small>${d}</small></span><span class="pb"><i style="width:${dn/t*100}%"></i></span><span class="pc">${dn}/${t}</span></button>`}).join("")}
    </div>
    <div class="card"><h2>錯題本</h2><p class="kpi">${st.wb.length}<small> 題待複習</small></p><p class="note">沒全對的題目自動收進來，答到全對自動移出。</p><button class="btn ${st.wb.length?"":"ghost"}" data-tab="wb">${st.wb.length?"開始複習":"查看錯題本"}</button></div>
-   <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button></div>
+   <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button> <button class="btn ghost skb" data-tab="sk">歷屆術科 ${SKP.length} 套</button></div>
    <div class="card"><h2>學科測驗</h2><p class="kpi">${(()=>{const h=(st.xk&&st.xk.hist)||[];return h.length?h[h.length-1].score+"<small> 分・最近一次</small>":XKQ.length+"<small> 題題庫</small>"})()}</p><p class="note">歷屆官方試題附答案，依工作項目分開練、整卷計時重考，也有 80 題模擬測驗。</p><button class="btn ghost" data-tab="xk">進入學科</button></div>
   </div>
   ${weakHtml()}
@@ -611,6 +611,7 @@ function drawExam(){
     <div class="opt"><span>格式</span><label class="ck"><input type="checkbox" id="fmt" ${st.fmt?"checked":""}> 考場格式（日記簿、401 申報書）</label></div>
     <button class="btn" id="exgo">開始考試</button>
     <p class="note">配分：練習 1每題試算表 16 分（反推 4、分錄 6、試算表 6），401 20 分；練習 2每題 10 分（反推 2、分錄 4、試算表 4；401 銷項 3、進項 3、稅額 4）。隨機新卷仿正式術科共 5 大題、每題 20 分：交易分錄與過帳試算 1 題（分錄 12、試算表 8）、期末調整 3 題（反推 4、分錄 8、試算表 8）、401 1 題（銷項 6、進項 6、稅額 8）。各部分依答對比例給分。</p></div>
+    <div class="card"><h2>歷屆術科試題</h2><p>${SKP.length} 套公開試題（每套 5 大題、100 分），先在紙上作答，再看參考解答自評。</p><button class="btn ghost" data-tab="sk">看歷屆術科</button></div>
     <div class="card"><h2>考試紀錄</h2>${hist.length?`<table class="rep"><thead><tr><th>日期</th><th>試卷</th><th>分數</th></tr></thead><tbody>${hist.slice(0,10).map(h=>`<tr><td>${h.d}</td><td>${SRCN[h.src]}${h.seed?`<small class="code">#${h.seed}</small>`:""}</td><td class="${h.score>=60?"g":"b"}">${h.score}</td></tr>`).join("")}</tbody></table>`:`<p class="note">還沒有紀錄。交卷後會在這裡列出最近 10 次成績。</p>`}</div></div>`;return}
   const qs=examQs();if(e.done)return drawReport();
   const i=e.i,q=qs[i],w=W[exW()];
@@ -692,7 +693,7 @@ function drawXK(){
    <div class="card"><h2>學科錯題</h2><p class="kpi">${S.wrong.length}<small> 題待複習</small></p><p class="note">答錯的題目自動收進來，答對後移出。</p><button class="btn ${S.wrong.length?"":"ghost"}" id="xkwrong" ${S.wrong.length?"":"disabled"}>複習錯題</button></div>
    <div class="card"><h2>觀念快問快答</h2><p class="kpi">${st.qzlast!=null?st.qzlast+"/10<small> 上一組</small>":"未答<small> 每組 10 題</small>"}</p><p class="note">隨機產生的計算與判斷題，每組 10 題。</p><button class="btn ghost" id="xkquiz">來一組</button></div>
   </div>
-  <p class="foot">歷屆試題取自公開的技術士技能檢定學科測試試卷（107、110 年度，以及 111～115 年度的在校生專案與全國第 3 梯次），答案為試卷所附官方答案，解說由本站撰寫。不同試卷重複的題目已自動合併，依工作項目練習與模擬測驗都不會重複出題；歷屆試卷仍維持原卷 80 題。107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。自編補充題由本站依學科範圍編寫。</p></section>`;
+  <p class="foot">歷屆試題取自公開的技術士技能檢定學科測試試卷（107、110 年度，以及 111～115 年度的在校生專案與全國第 3 梯次），答案為試卷所附官方答案，解說由本站撰寫。不同試卷重複的題目已自動合併，依工作項目練習與模擬測驗都不會重複出題；歷屆試卷仍維持原卷 80 題。107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。自編補充題由本站依學科範圍編寫。</p></section>`;
 }
 function xkRun(){
   const r=st.xr,id=r.ids[r.i],q=XKI[id];
@@ -753,10 +754,27 @@ function doPrint(qs,title,start){
   try{window.print()}catch(e){}
 }
 
+/* ---------- 歷屆術科 ---------- */
+const SKP=window.SKP||[];
+const skTot=id=>{const a=(st.sks||{})[id]||[];return a.some(v=>v!=null&&v!=="")?a.reduce((t,v)=>t+(+v||0),0):null};
+function drawSK(){
+  const i=st.skp,P=SKP[i];
+  if(!P){$("#q").innerHTML=`<section class="home sk">
+   <div class="hello"><h1>歷屆術科試題</h1><p>技術士技能檢定人工記帳丙級的公開術科試題 ${SKP.length} 套。每套 5 大題、每題 20 分，共 100 分，60 分及格，測試時間 2 小時。建議先在紙上作答，再打開參考解答對照、自評得分。</p></div>
+   <div class="card prog"><h2>試題列表</h2>${SKP.map((p,j)=>{const t=skTot(p.id);return`<button class="prow skr" data-skp="${j}"><span class="pn"><b>第 ${j+1} 套<small>試題編號 ${p.id}</small></b><small>${p.sub}</small></span><span class="pc">${t==null?"未自評":t+" 分"}</span></button>`}).join("")}</div>
+   <p class="foot">試題取自公開的技術士技能檢定會計事務－人工記帳丙級術科測試試題。參考解答由本站撰寫，不是官方答案；答案紙預印的 0 與格位依各卷答案紙安排，有疑義時請以官方公告為準。</p></section>`;return}
+  const sc=st.sks[P.id]||[],t=skTot(P.id);
+  $("#q").innerHTML=`<section class="skp"><div class="phead"><button class="btn ghost sm" id="skback">← 試題列表</button><span class="score">自評 ${t==null?"—":t} / 100</span></div>
+   <h1 class="vt">第 ${i+1} 套　<small>試題編號 ${P.id}</small></h1><p class="note">${P.sub}</p>
+   ${P.qs.map((q,k)=>`<article class="card skq"><h2>${q.h}</h2><div class="skst">${q.s}</div>
+    <details class="ska"><summary>看參考解答</summary><p class="banner">本站參考解答，非官方答案。</p>${q.a}</details>
+    <label class="skself">自評得分 <input type="number" inputmode="numeric" min="0" max="20" step="1" data-skq="${k}" value="${sc[k]??""}"> / 20</label></article>`).join("")}
+   <div class="acts">${i>0?`<button class="btn ghost" data-skp="${i-1}">← 第 ${i} 套</button>`:""}${i<SKP.length-1?`<button class="btn" data-skp="${i+1}">第 ${i+2} 套 →</button>`:""}</div></section>`}
+
 /* ---------- 事件 ---------- */
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
-  if(b.dataset.tab){st.tab=b.dataset.tab;save();draw();scrollTo(0,0);return}
+  if(b.dataset.tab){st.tab=b.dataset.tab;if(st.tab==="sk")st.skp=null;save();draw();scrollTo(0,0);return}
   if(b.dataset.go){st.tab="prac";st.set=b.dataset.go;save();draw();scrollTo(0,0);return}
   if(b.dataset.set){st.set=b.dataset.set;save();draw();return}
   if(b.dataset.focus){st.tab="prac";if(b.dataset.focus==="jr"){st.set="jr";st.jseed=1+Math.floor(Math.random()*1e9);st.idx.jr=0;save();draw();scrollTo(0,0);return}st.set="rnd";st.gv=2;st.focus=b.dataset.focus;st.seed=1+Math.floor(Math.random()*1e9);st.idx.rnd=0;save();draw();scrollTo(0,0);return}
@@ -767,6 +785,7 @@ document.addEventListener("click",ev=>{
   if(b.dataset.opt!=null){const z=st.quiz,q=genQuiz(z.seed)[z.i];z.picked=+b.dataset.opt;if(z.picked===q.a)z.right++;save();draw();return}
   if(b.dataset.xk){xkStart("topic",b.dataset.xk);return}
   if(b.dataset.xpaper){xkStart("paper",b.dataset.xpaper);return}
+  if(b.dataset.skp!=null){st.tab="sk";st.skp=+b.dataset.skp;save();draw();scrollTo(0,0);return}
   if(b.dataset.xsrc){st.xksrc=b.dataset.xsrc;save();draw();return}
   if(b.dataset.xj!=null){st.xr.i=+b.dataset.xj;save();draw();return}
   if(b.dataset.xo!=null){const r=st.xr,id=r.ids[r.i],q=XKI[id],k=+b.dataset.xo,ex=xkTimed(r);let sel=r.sel[id]||[];
@@ -774,6 +793,7 @@ document.addEventListener("click",ev=>{
     if(!ex&&q.t==="s"){r.shown[id]=1;xkMark(id,xkOk(q,sel))}save();draw();return}
   const close=()=>{const m=document.querySelector("details.more");if(m)m.open=false};
   switch(b.id){
+    case"skback":st.skp=null;save();draw();scrollTo(0,0);return;
     case"xkexam":return xkStart("exam");
     case"xkwrong":return xkStart("wrong");
     case"xkquiz":st.tab="quiz";save();draw();scrollTo(0,0);return;
@@ -819,6 +839,7 @@ document.addEventListener("click",ev=>{
   }
 });
 document.addEventListener("input",ev=>{const el=ev.target;if(el.id==="pans"){st.pans=el.checked;save();return}
+  if(el.dataset.skq!=null){const P=SKP[st.skp];if(!P)return;let v=el.value===""?null:Math.max(0,Math.min(20,Math.round(+el.value)));if(v!=null&&isNaN(v))v=null;const a=(st.sks[P.id]=st.sks[P.id]||[]);a[+el.dataset.skq]=v;if(v!=null&&String(v)!==el.value)el.value=v;save();const t=skTot(P.id),s=document.querySelector(".skp .score");if(s)s.textContent=`自評 ${t==null?"—":t} / 100`;return}
   if(el.id==="fmt"){if(st.tab==="prac"||st.tab==="wb"){const{k,q}=pCur();if(q)st.draft[k]=jrConv(q,collect())}else if(st.exam&&!st.exam.done){const e=st.exam;e.ans[e.i]=jrConv(examQs()[e.i],collect())}st.fmt=el.checked;save();if(st.tab!=="exam"||st.exam)draw();return}
   if(el.id==="focus"){if(st.focus!==el.value){st.focus=el.value;st.idx.rnd=0;if(el.value==="bad"||el.value==="nint")st.gv=2;save();draw()}return}
   if(!el.closest(".grid"))return;el.classList.remove("ok","bad");sums();
@@ -883,6 +904,6 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeShare()});
 byId("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeShare()});
 if(["r2","r3","rnd"].includes(st.tab)){st.set=st.tab;st.tab="prac"}
 if(!["r2","r3","rnd","jr"].includes(st.set))st.set="r2";
-if(!NAV.some(t=>t[0]===st.tab))st.tab="home";
+if(!NAV.some(t=>t[0]===st.tab)&&st.tab!=="sk")st.tab="home";
 draw();
 }
