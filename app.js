@@ -26,11 +26,11 @@ function postFrom(pre,unk,je){
   return order.map(a=>bal[a]>=0?[a,bal[a]]:[a,null,-bal[a]]);
 }
 
-function genTB(R,d,sk){
+function genTB(R,d,sk,force){
   const{ri,pick}=tools(R);
   const s=ri(7,12),e=13-s,N=pick([3,4,5,6,8,9,10,12,15,18].filter(n=>n>e));
   const m=ri(2,16)*500,tot=N*m,usedA=e*m,left=(N-e)*m;
-  const real=R()<.5,acct=real?d.real:d.nom,side=d.k==="p"?"D":"C";
+  const rr=R()<.5,real=force==null?rr:force,acct=real?d.real:d.nom,side=d.k==="p"?"D":"C";
   const clueUsed=R()<.5,clueAmt=clueUsed?usedA:left,clueM=clueUsed?e:N-e;
   const wU=d.k==="p"?"已耗用":"已賺得",wL=d.k==="p"?"尚未耗用":"尚未賺得";
   let stem=`<b>${s}/1</b> 一次${d.verb} <b>${N} 個月</b>的${d.noun}，從當月起按月等額認列，表中「${acct}」只包含這筆款項。截至 12/31，<b>${clueUsed?wU:wL}</b>金額為 <b>${f(clueAmt)}</b> 元。`;
@@ -73,50 +73,66 @@ function gen401(R){
     pay>=0?`銷項 ${f(st)}－進項 ${f(it)}－上期留抵 ${f(PC)}＝${f(pay)}。本期應繳 ${f(pay)}，留抵為 0。`:`銷項 ${f(st)}－進項 ${f(it)}－上期留抵 ${f(PC)}＝－${f(-pay)}。本期應繳 0；無退稅事由，申報留抵與累積留抵皆為 ${f(-pay)}。`];
   return{t:`空白 401 填表（${nm}）`,tax:true,stem,s,p,c,sol};
 }
+const FOC={all:"全部題型",prereal:"預付・以實轉虛",prenom:"預付・以虛轉實",unereal:"預收・以實轉虛",unenom:"預收・以虛轉實",accexp:"應計費用（薪資）",accrev:"應計收入",dep:"折舊",sup:"用品盤點",vat:"401 營業稅"};
 const genCache={};
-function gen(seed){
-  if(genCache[seed])return genCache[seed];
-  const R=rng(seed),{shuf}=tools(R);
-  const ds=shuf(DEF).concat(shuf(DEF)),ss=shuf(Object.keys(SEC)).concat(shuf(Object.keys(SEC)));
-  const qs=[];for(let i=0;i<8;i++)qs.push(genTB(R,ds[i],ss[i]));
-  qs.push(gen401(R),gen401(R));
-  return genCache[seed]=qs;
+function gen(seed,focus){
+  focus=focus&&FOC[focus]?focus:"all";const ck=seed+"|"+focus;
+  if(genCache[ck])return genCache[ck];
+  const R=rng(seed),{shuf,pick}=tools(R),qs=[];
+  if(focus==="all"){
+    const ds=shuf(DEF).concat(shuf(DEF)),ss=shuf(Object.keys(SEC)).concat(shuf(Object.keys(SEC)));
+    for(let i=0;i<8;i++)qs.push(genTB(R,ds[i],ss[i]));
+    qs.push(gen401(R),gen401(R));
+  }else if(focus==="vat"){for(let i=0;i<10;i++)qs.push(gen401(R))}
+  else{
+    const defF={prereal:[0,1,true],prenom:[0,1,false],unereal:[2,3,true],unenom:[2,3,false]}[focus];
+    const secF={accexp:"sal",accrev:"ar",dep:"dep",sup:"sup"}[focus];
+    for(let i=0;i<10;i++){
+      const d=defF?DEF[defF[i%2]]:pick(DEF),sk=secF||pick(Object.keys(SEC));
+      qs.push(genTB(R,d,sk,defF?defF[2]:undefined));
+    }
+  }
+  return genCache[ck]=qs;
 }
 window.__gen={gen,postFrom};
 
 /* ---------- 狀態 ---------- */
 const KEY="ab14901-v2";
-let st={tab:"home",set:"r2",hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false};
+const DEFAULTS=()=>({tab:"home",set:"r2",focus:"all",first:{},filled:{},examSeed:null,hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false});
+let st=DEFAULTS();
+function norm(){const d=DEFAULTS();for(const k in d)if(st[k]==null&&d[k]!=null)st[k]=d[k];st.idx=Object.assign(d.idx,st.idx);if(!FOC[st.focus])st.focus="all"}
 try{const old=JSON.parse(localStorage.getItem("ab14901-v1")||"null");if(old&&old.draft){for(const k in old.draft)st.draft[k.replace(/^0-/,"r2:").replace(/^1-/,"r3:")]=old.draft[k]}}catch(e){}
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 const SETS={r2:{name:"練習 1",w:"2"},r3:{name:"練習 2",w:"3"},rnd:{name:"隨機練習",w:"3"},wb:{name:"錯題本",w:"3"}};
-function qsOf(tab){return tab==="r2"?R2:tab==="r3"?R3:tab==="rnd"?gen(st.seed):st.wb.map(x=>x.q)}
-function keyOf(tab,i){return tab==="rnd"?`rnd${st.seed}:${i}`:tab==="wb"?(st.wb[i]&&st.wb[i].k):`${tab}:${i}`}
+function qsOf(tab){return tab==="r2"?R2:tab==="r3"?R3:tab==="rnd"?gen(st.seed,st.focus):st.wb.map(x=>x.q)}
+const rndKey=(seed,focus,i)=>`rnd${seed}${focus&&focus!=="all"?"-"+focus:""}:${i}`;
+function keyOf(tab,i){return tab==="rnd"?rndKey(st.seed,st.focus,i):tab==="wb"?(st.wb[i]&&st.wb[i].k):`${tab}:${i}`}
 function wOf(tab,i){return tab==="wb"?(st.wb[i]&&st.wb[i].w)||"3":SETS[tab].w}
 
 /* ---------- 批改 ---------- */
-function grade(q,v){
-  const cells={},parts=[],val=k=>v[k]??"";
+function grade(q,v,o={}){
+  const cells={},parts=[],tags=[],val=k=>v[k]??"";
   const eqn=(k,w)=>{const ok=num(val(k))===w;cells[k]=ok;return ok?1:0};
   if(q.tax){
-    const sec=(arr,k,n)=>{let g=0;arr.forEach((r,i)=>{g+=eqn(id(k,"a",i),r[1])+eqn(id(k,"t",i),r[2])});parts.push({n,g,t:arr.length*2})};
-    sec(q.s,"s","銷項");sec(q.p,"p","進項");
+    const sec=(arr,k,n,tg)=>{let g=0;arr.forEach((r,i)=>{g+=eqn(id(k,"a",i),r[1])+eqn(id(k,"t",i),r[2])});parts.push({n,g,t:arr.length*2});tags.push({tag:tg,ok:g===arr.length*2})};
+    sec(q.s,"s","銷項","vats");sec(q.p,"p","進項","vatp");
     let g=0;q.c.forEach((r,i)=>g+=eqn(id("c",i),r[1]));parts.push({n:"稅額計算",g,t:q.c.length});
+    tags.push({tag:"vatc",ok:g===q.c.length});if(q.c[4][1]>0)tags.push({tag:"vatcr",ok:g===q.c.length});
   }else{
     let g=0,t=0;
-    for(const a in q.unk){const[w,dc]=q.unk[a];t+=2;g+=eqn(id("u",a),w);const ok=val(id("ud",a))===dc;cells[id("ud",a)]=ok;g+=ok?1:0}
+    for(const a in q.unk){const[w,dc]=q.unk[a];t+=2;const x=eqn(id("u",a),w);const ok=val(id("ud",a))===dc;cells[id("ud",a)]=ok;g+=x+(ok?1:0);tags.push({tag:"infer",ok:!!x&&ok})}
     parts.push({n:"反推",g,t});
-    const pool=q.je.map(e=>e.join("|"));g=0;
-    q.je.forEach((_,i)=>{const key=[val(id("jd",i)),val(id("jc",i)),num(val(id("ja",i)))].join("|");const k=pool.indexOf(key),ok=k>=0;if(ok){pool.splice(k,1);g++}[id("jd",i),id("jc",i),id("ja",i)].forEach(x=>cells[x]=ok)});
-    parts.push({n:"分錄",g,t:q.je.length});
+    const pool=q.je.map((e,i)=>({k:e.join("|"),i})),kOk=q.je.map(()=>false);g=0;
+    q.je.forEach((_,i)=>{const key=[val(id("jd",i)),val(id("jc",i)),num(val(id("ja",i)))].join("|");const k=pool.findIndex(x=>x.k===key),ok=k>=0;if(ok){kOk[pool[k].i]=true;pool.splice(k,1);g++}[id("jd",i),id("jc",i),id("ja",i)].forEach(x=>cells[x]=ok)});
+    parts.push({n:"分錄",g,t:q.je.length});q.je.forEach((e,i)=>tags.push({tag:jeTag(e),ok:kOk[i]}));
     g=0;q.post.forEach(r=>{const kd=id("pd",r[0]),kc=id("pc",r[0]);const okD=(num(val(kd))||0)===(r[1]||0),okC=(num(val(kc))||0)===(r[2]||0);
       cells[kd]=okD&&!r[1]&&!val(kd)?null:okD;cells[kc]=okC&&!r[2]&&!val(kc)?null:okC;g+=okD&&okC?1:0});
-    parts.push({n:"試算表",g,t:q.post.length});
-    if(q.extra){g=0;q.extra.forEach(e=>g+=eqn(id("x",e[0]),e[1]));parts.push({n:"報表驗算",g,t:q.extra.length,x:1})}
+    parts.push({n:"試算表",g,t:q.post.length});tags.push({tag:"tb",ok:g===q.post.length});
+    if(o.fs){const fs=fsOf(q);g=0;fs.forEach((r,i)=>{g+=eqn(id("fs",i),r[1]);if(val(id("fs",i))==="")cells[id("fs",i)]=null});parts.push({n:"報表與結帳",g,t:fs.length,x:1});tags.push({tag:"fs",ok:g===fs.length})}
   }
-  return{parts,cells,all:parts.every(p=>p.g===p.t)};
+  return{parts,cells,tags,all:parts.filter(p=>!p.x).every(p=>p.g===p.t)};
 }
 function score(q,g,wt){const w=q.tax?W[wt].tax:W[wt].tb;let pts=0,max=0;g.parts.filter(p=>!p.x).forEach((p,i)=>{max+=w[i];pts+=Math.round(w[i]*p.g/p.t*2)/2});return{pts,max,each:g.parts.filter(p=>!p.x).map((p,i)=>Math.round(w[i]*p.g/p.t*2)/2+"/"+w[i])}}
 function addWrong(k,q,w){if(!st.wb.some(x=>x.k===k))st.wb.push({k,q,w})}
@@ -124,23 +140,25 @@ function dropWrong(k){const n=st.wb.length;st.wb=st.wb.filter(x=>x.k!==k);return
 
 /* ---------- 題目畫面 ---------- */
 function accts(q){const s=new Set();q.pre.forEach(r=>s.add(r[0]));q.post.forEach(r=>s.add(r[0]));return[...s]}
-function tbQ(q){
+function tbQ(q,o={}){
   const pre=q.pre.map(([a,d,c])=>d==="?"
     ?`<tr><td>${a}</td><td colspan="2" style="text-align:right"><input class="amt" id="${id("u",a)}" inputmode="numeric" placeholder="金額"> <select id="${id("ud",a)}"><option value="">借/貸</option><option value="D">借方</option><option value="C">貸方</option></select></td></tr>`
     :`<tr><td>${a}</td><td class="num">${d!=null?f(d):""}</td><td class="num">${c!=null?f(c):""}</td></tr>`).join("");
   const opts=`<option value="">選科目</option>`+accts(q).map(a=>`<option>${a}</option>`).join("");
   const ents=q.je.map((_,i)=>`<div class="ent"><span>借</span><select id="${id("jd",i)}">${opts}</select><span>貸</span><select id="${id("jc",i)}">${opts}</select><input class="amt" id="${id("ja",i)}" inputmode="numeric" placeholder="金額"></div>`).join("");
   const post=q.post.map(r=>`<tr><td>${r[0]}</td><td><input class="amt" id="${id("pd",r[0])}" inputmode="numeric"></td><td><input class="amt" id="${id("pc",r[0])}" inputmode="numeric"></td></tr>`).join("");
-  const extra=q.extra?`<div class="extra">`+q.extra.map(e=>`<label>${e[0]} <input class="amt" id="${id("x",e[0])}" inputmode="numeric"></label>`).join("")+`</div>`:"";
+  const fsl=["收入合計","費用合計","本期淨利（淨損填負數）","資產總額（扣除累計折舊）","負債總額","結帳後業主資本"];
+  const fsH=o.fs?`<div class="grid fsg"><div class="panel"><h3>④ 報表與結帳 <small>加練・不計入模擬考</small></h3><p class="note" style="margin:0 0 10px">依調整後試算表編製損益表與資產負債表，並把本期損益結轉業主資本（假設無提取或新增投資）。</p>
+   <div class="fsrow">${fsl.map((l,i)=>`<label><span>${l}</span><input class="amt" id="${id("fs",i)}" inputmode="numeric"></label>`).join("")}</div></div></div>`:"";
   return`<div class="grid">
   <div class="panel"><h3>① 題幹與調整前試算表</h3><p class="stem">${q.stem}</p>
    <div class="scroll"><table><thead><tr><th>會計科目</th><th>借方</th><th>貸方</th></tr></thead><tbody>${pre}</tbody></table></div>
    <p class="note">先反推「待求」的金額與借貸方向。</p>
-   <h3 style="margin-top:18px">② 調整分錄（共 ${q.je.length} 筆，順序不拘）</h3>${ents}${extra}</div>
+   <h3 style="margin-top:18px">② 調整分錄（共 ${q.je.length} 筆，順序不拘）</h3>${ents}</div>
   <div class="panel"><h3>③ 調整後餘額式試算表</h3>
    <div class="scroll"><table><thead><tr><th>會計科目</th><th>借方</th><th>貸方</th></tr></thead><tbody>${post}</tbody>
    <tfoot><tr><td>合計</td><td id="sumd">0</td><td id="sumc">0</td></tr></tfoot></table></div>
-   <p class="note">合計會即時加總，借貸相等時變綠色。</p></div></div>`;
+   <p class="note">合計會即時加總，借貸相等時變綠色。</p></div></div>${fsH}`;
 }
 function taxQ(q){
   const rows=(arr,k)=>arr.map((r,i)=>`<tr><td>${r[0]}</td><td><input class="amt" id="${id(k,"a",i)}" inputmode="numeric"></td><td><input class="amt" id="${id(k,"t",i)}" inputmode="numeric"></td></tr>`).join("");
@@ -151,14 +169,111 @@ function taxQ(q){
    <h3 style="margin-top:18px">401 可扣抵進項</h3><div class="scroll"><table><thead><tr><th>項目</th><th>未稅金額</th><th>稅額</th></tr></thead><tbody>${rows(q.p,"p")}</tbody></table></div>
    <p class="note">金額為零時填 0。</p></div></div>`;
 }
-const qBody=q=>q.tax?taxQ(q):tbQ(q);
-const solHtml=q=>q.sol.map(s=>s.startsWith("[借]")?`<p class="je">${s}</p>`:`<p>${s}</p>`).join("");
+const qBody=(q,o)=>q.tax?taxQ(q):tbQ(q,o);
+const solHtml=(q,o={})=>q.sol.map(s=>s.startsWith("[借]")?`<p class="je">${s}</p>`:`<p>${s}</p>`).join("")+(o.fs&&!q.tax?`<h3>報表與結帳</h3>${fsSol(q).map(s=>`<p>${s}</p>`).join("")}`:"");
 function hintsOf(q){
   if(q.tax)return["先把對消費者的「含稅」銷售 ÷ 1.05 換成未稅，再 × 5% 算稅額；退回與進貨退出要減掉。"].concat(q.sol);
   let D=0,C=0;q.pre.forEach(([a,d,c])=>{if(d==="?")return;if(d!=null)D+=d;else C+=c});
   return[`已知借方合計 ${f(D)}，已知貸方合計 ${f(C)}。待求：${Object.keys(q.unk).join("、")}。先想：題幹給的是已發生還是尚未發生的金額？`].concat(q.sol);
 }
 const inputs=()=>[...$("#q").querySelectorAll(".grid input,.grid select")];
+
+/* ---------- 題型標記、報表、診斷 ---------- */
+const TAGN={prereal:"預付・以實轉虛",prenom:"預付・以虛轉實",unereal:"預收・以實轉虛",unenom:"預收・以虛轉實",accexp:"應計費用（薪資）",accrev:"應計收入",dep:"折舊",sup:"用品盤點",infer:"反推原始餘額",tb:"調整後試算表",fs:"報表與結帳",vats:"401 銷項與含稅換算",vatp:"401 進項",vatc:"401 稅額計算",vatcr:"401 留抵情況"};
+const TAG2FOC={prereal:"prereal",prenom:"prenom",unereal:"unereal",unenom:"unenom",accexp:"accexp",accrev:"accrev",dep:"dep",sup:"sup",vats:"vat",vatp:"vat",vatc:"vat",vatcr:"vat"};
+const TAGHINT={prereal:"原記在預付（資產）→ 以實轉虛：借費用、貸預付，金額是已耗用的部分",prenom:"原記在費用 → 以虛轉實：借預付、貸費用，金額是尚未耗用的部分",unereal:"原記在預收（負債）→ 以實轉虛：借預收、貸收入，金額是已賺得的部分",unenom:"原記在收入 → 以虛轉實：借收入、貸預收，金額是尚未賺得的部分",accexp:"應計費用：借費用、貸應付",accrev:"應計收入：借應收、貸收入",dep:"折舊：借折舊、貸累計折舊",sup:"用品：借文具用品、貸用品盤存，金額＝帳上－盤存"};
+function jeTag([d,c]){
+  if(c.startsWith("預付"))return"prereal";if(d.startsWith("預付"))return"prenom";
+  if(d.startsWith("預收"))return"unereal";if(c.startsWith("預收"))return"unenom";
+  if(c==="累計折舊")return"dep";if(d==="文具用品")return"sup";
+  if(d==="應收帳款")return"accrev";return"accexp";
+}
+function fsOf(q){
+  let rev=0,exp=0,as=0,li=0,cap=0;
+  q.post.forEach(([a,d,c])=>{const k=(ACC[a]||[""])[0],v=(d||0)-(c||0);
+    if(k==="收入")rev-=v;else if(k==="費用")exp+=v;else if(k.startsWith("資產"))as+=v;else if(k==="負債")li-=v;else if(k==="業主權益")cap-=v});
+  const ni=rev-exp;
+  return[["收入合計",rev],["費用合計",exp],["本期淨利",ni],["資產總額",as],["負債總額",li],["結帳後業主資本",cap+ni]];
+}
+function fsSol(q){
+  const[r,e,n,a,l,c]=fsOf(q).map(x=>x[1]);
+  const revs=q.post.filter(x=>(ACC[x[0]]||[""])[0]==="收入").map(x=>`${x[0]} ${f(x[2])}`).join("＋");
+  const exps=q.post.filter(x=>(ACC[x[0]]||[""])[0]==="費用").map(x=>`${x[0]} ${f(x[1])}`).join("＋");
+  const ad=q.post.find(x=>x[0]==="累計折舊");
+  return[`收入合計＝${revs}＝${f(r)}。`,`費用合計＝${exps}＝${f(e)}。`,`本期${n>=0?"淨利":"淨損"}＝${f(r)}－${f(e)}＝${n<0?"－":""}${f(Math.abs(n))}。`,
+    `資產總額＝各資產合計${ad?`（扣除累計折舊 ${f(ad[2])}）`:""}＝${f(a)}；負債總額＝${f(l)}。`,
+    `結帳分錄：借 各收入 ${f(r)}／貸 本期損益；借 本期損益／貸 各費用 ${f(e)}；${n>=0?`借 本期損益 ${f(n)}／貸 業主資本 ${f(n)}`:`借 業主資本 ${f(-n)}／貸 本期損益 ${f(-n)}`}。`,
+    `結帳後業主資本＝${f(c-n)}${n>=0?"＋":"－"}${f(Math.abs(n))}＝${f(c)}。驗算：資產 ${f(a)}＝負債 ${f(l)}＋業主資本 ${f(c)}。`];
+}
+function preBal(q,a){const r=q.pre.find(x=>x[0]===a);if(!r)return null;if(r[1]==="?"){const[w,s]=q.unk[a];return s==="D"?w:-w}return r[1]!=null?r[1]:-r[2]}
+function diagnose(q,v,o={}){
+  const out=[],val=k=>v[k]??"",N=k=>num(val(k));
+  if(q.tax){
+    const[s0,s1,s2,s3]=q.s,[p0,p1,p2,p3]=q.p,c=q.c;
+    if(N(id("s","a",1))===s1[1]*21/20)out.push("對消費者銷售是「含稅」金額，要先 ÷ 1.05 才是未稅金額。");
+    if(N(id("s","a",3))===s0[1]+s1[1]+s2[1]||N(id("s","t",3))===s0[2]+s1[2]+s2[2])out.push("應稅銷售合計要「減掉」銷貨退回，不是加上。");
+    if(N(id("p","a",2))===p0[1]+p1[1]||N(id("p","t",2))===p0[2]+p1[2])out.push("進貨及費用淨額要「減掉」進貨退出。");
+    if(p3[2]>0&&N(id("c",1))===p2[2])out.push("得扣抵進項稅額要再加上固定資產的進項稅額。");
+    const pay=c[0][1]-c[1][1]-c[2][1],up=N(id("c",3));
+    if(up!=null&&up<0)out.push("本期應實繳稅額不能是負數；不足的部分列為留抵稅額。");
+    else if(c[2][1]>0&&up===c[0][1]-c[1][1])out.push("計算應實繳稅額時，別忘了扣除上期累積留抵稅額。");
+    if(pay<0&&(N(id("c",4))!==-pay||N(id("c",6))!==-pay))out.push(`銷項 ${f(c[0][1])} 小於進項加上期留抵，差額 ${f(-pay)} 要同時列為本期申報留抵與本期累積留抵；題設無退稅事由，應退稅額為 0。`);
+    const taxWrong=[...q.s.map((r,i)=>["s",i,r]),...q.p.map((r,i)=>["p",i,r])].some(([k,i,r])=>N(id(k,"a",i))===r[1]&&N(id(k,"t",i))!==r[2]);
+    if(taxWrong)out.push("有未稅金額對了但稅額錯：稅額＝未稅金額 × 5%。");
+    return out.slice(0,6);
+  }
+  for(const a in q.unk){const[w,dc]=q.unk[a],x=N(id("u",a)),d=val(id("ud",a));
+    if(x==null)out.push(`「${a}」的原始餘額還沒填。`);
+    else if(x===w&&d!==dc)out.push(`「${a}」金額對了，但方向錯：${(ACC[a]||[""])[0]}的餘額在${dc==="D"?"借方":"貸方"}。`);
+    else if(x!==w){if(a==="業主資本")out.push("業主資本可用「借方合計＝貸方合計」反推：資本＝借方合計－其他貸方科目。");
+      else if(q.je.some(e=>e[2]===x&&(e[0]===a||e[1]===a)))out.push(`「${a}」填的是本期調整金額 ${f(x)}，這裡要的是調整前的原始總額。`);
+      else out.push(`「${a}」原始餘額不對：先由題幹求每月金額，再乘總月數。`)}}
+  const U=q.je.map((_,i)=>({d:val(id("jd",i)),c:val(id("jc",i)),a:N(id("ja",i))}));
+  const used=U.map(()=>false),miss=[];
+  q.je.forEach(e=>{const j=U.findIndex((u,i)=>!used[i]&&u.d===e[0]&&u.c===e[1]&&u.a===e[2]);if(j>=0)used[j]=true;else miss.push(e)});
+  let blank=0;
+  miss.forEach(e=>{const tg=jeTag(e),hint=TAGHINT[tg]||"";
+    let j=U.findIndex((u,i)=>!used[i]&&u.d===e[1]&&u.c===e[0]);
+    if(j>=0){used[j]=true;out.push(`有一筆分錄借貸寫反了（${hint}）。`);return}
+    j=U.findIndex((u,i)=>!used[i]&&u.d===e[0]&&u.c===e[1]);
+    if(j>=0){used[j]=true;const u=U[j],org=[e[0],e[1]].find(x=>preBal(q,x)),pb=org?Math.abs(preBal(q,org)):null;
+      if(u.a==null)out.push(`借 ${e[0]}、貸 ${e[1]} 那筆分錄還沒填金額。`);
+      else if(pb&&u.a===pb-e[2]){const real=["資產","負債"].includes((ACC[org]||[""])[0]);out.push(`「${org}」那筆金額用反了：原帳記在${real?"實帳戶，要轉出「已發生」":"虛帳戶，要轉回「尚未發生」"}的部分，你填的是另一部分。`)}
+      else if(pb&&u.a===pb)out.push(`「${org}」不是整筆轉出，只轉${["資產","負債"].includes((ACC[org]||[""])[0])?"已發生":"尚未發生"}的部分。`);
+      else out.push(`借 ${e[0]}、貸 ${e[1]} 的科目對了，金額再算一次。${tg==="dep"?"折舊＝（成本－殘值）÷ 年限 × 使用月數/12。":""}`);return}
+    j=U.findIndex((u,i)=>!used[i]&&(u.d||u.c||u.a!=null)&&(u.d===e[0]||u.c===e[1]||u.a===e[2]));
+    if(j>=0){used[j]=true;out.push(`有一筆分錄科目不對（${hint}）。`);return}
+    blank++;});
+  if(blank)out.push(blank===q.je.length?"調整分錄還沒寫。":`還有 ${blank} 筆調整分錄沒寫或完全不對，回頭看題幹還有哪一項調整。`);
+  const newA=[],stale=[],side=[];let other=0,anyPost=false;
+  q.post.forEach(([a,d,c])=>{const ud=N(id("pd",a)),uc=N(id("pc",a));if(ud!=null||uc!=null)anyPost=true;
+    if((ud||0)===(d||0)&&(uc||0)===(c||0))return;
+    const pb=preBal(q,a),us=(ud||0)-(uc||0);
+    if(ud==null&&uc==null){if(pb==null)newA.push(a);else other++;}
+    else if((ud||0)===(c||0)&&(uc||0)===(d||0))side.push(a);
+    else if(pb!=null&&us===pb)stale.push(a);
+    else other++;});
+  if(anyPost){
+    if(newA.length)out.push(`調整後試算表要列出新增的科目：${newA.join("、")}。`);
+    if(stale.length)out.push(`${stale.join("、")} 還是調整前的金額，忘了把調整分錄過入。`);
+    if(side.length)out.push(`${side.join("、")} 金額對了，但放錯借貸邊。`);
+    if(other)out.push(`另有 ${other} 個科目金額不對：用「原餘額 ± 調整分錄」逐科計算。`);
+    let sd=0,sc=0;q.post.forEach(([a])=>{sd+=N(id("pd",a))||0;sc+=N(id("pc",a))||0});
+    if(sd&&sc&&sd!==sc)out.push(`你的試算表借方合計 ${f(sd)}、貸方合計 ${f(sc)}，不平衡，差 ${f(Math.abs(sd-sc))}。`);
+  }else out.push("調整後試算表還沒填。");
+  if(o.fs){const fs=fsOf(q),x=i=>N(id("fs",i));
+    if(fs.some((r,i)=>x(i)!=null&&x(i)!==r[1])){
+      if(x(0)===fs[0][1]&&x(1)===fs[1][1]&&x(2)!==fs[2][1])out.push("本期淨利＝收入合計－費用合計。");
+      const ad=q.post.find(r=>r[0]==="累計折舊");if(ad&&x(3)===fs[3][1]+ad[2])out.push("資產總額要扣除累計折舊。");
+      if(x(5)!=null&&x(5)===fs[5][1]-fs[2][1])out.push("結帳後業主資本＝調整後業主資本＋本期淨利。");
+      if(x(3)!=null&&x(4)!=null&&x(5)!=null&&x(3)!==x(4)+x(5))out.push("報表沒有平衡：資產總額應等於負債總額＋結帳後業主資本。");
+    }}
+  return out.slice(0,7);
+}
+const diagHtml=list=>list.length?`<div class="diag"><b>可能的錯誤原因</b><ul>${list.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
+function recordFirst(k,tags){if(!k||st.first[k]||st.filled[k])return;st.first[k]=tags.map(t=>[t.tag,t.ok?1:0])}
+function tagStats(){const m={};Object.values(st.first).forEach(arr=>arr.forEach(([t,ok])=>{m[t]=m[t]||{n:0,ok:0};m[t].n++;m[t].ok+=ok}));return m}
+
 const collect=()=>{const d={};inputs().forEach(el=>{if(el.value)d[el.id]=el.value});return d};
 const applyVals=v=>{if(!v)return;inputs().forEach(el=>{if(v[el.id]!=null)el.value=v[el.id]})};
 const applyMarks=c=>inputs().forEach(el=>{el.classList.remove("ok","bad");if(c[el.id]===true)el.classList.add("ok");else if(c[el.id]===false)el.classList.add("bad")});
@@ -166,7 +281,7 @@ function sums(){const d=byId("sumd");if(!d)return;let a=0,b=0;inputs().forEach(e
 function answerVals(q){const v={};
   if(q.tax){q.s.forEach((r,i)=>{v[id("s","a",i)]=f(r[1]);v[id("s","t",i)]=f(r[2])});q.p.forEach((r,i)=>{v[id("p","a",i)]=f(r[1]);v[id("p","t",i)]=f(r[2])});q.c.forEach((r,i)=>v[id("c",i)]=f(r[1]))}
   else{for(const a in q.unk){v[id("u",a)]=f(q.unk[a][0]);v[id("ud",a)]=q.unk[a][1]}q.je.forEach((e,i)=>{v[id("jd",i)]=e[0];v[id("jc",i)]=e[1];v[id("ja",i)]=f(e[2])});
-    q.post.forEach(r=>{v[id("pd",r[0])]=r[1]!=null?f(r[1]):"";v[id("pc",r[0])]=r[2]!=null?f(r[2]):""});(q.extra||[]).forEach(e=>v[id("x",e[0])]=f(e[1]))}
+    q.post.forEach(r=>{v[id("pd",r[0])]=r[1]!=null?f(r[1]):"";v[id("pc",r[0])]=r[2]!=null?f(r[2]):""});fsOf(q).forEach((r,i)=>v[id("fs",i)]=f(r[1]))}
   return v}
 
 /* ---------- 快問快答 ---------- */
@@ -229,7 +344,7 @@ function draw(){
 const PS=()=>st.tab==="wb"?"wb":st.set;
 
 /* ---------- 首頁 ---------- */
-function doneIn(set){const qs=set==="rnd"?gen(st.seed):set==="r2"?R2:R3;return qs.filter((_,j)=>st.res[set==="rnd"?`rnd${st.seed}:${j}`:`${set}:${j}`]==="ok").length}
+function doneIn(set){const qs=set==="rnd"?gen(st.seed,st.focus):set==="r2"?R2:R3;return qs.filter((_,j)=>st.res[keyOf(set,j)]==="ok").length}
 function drawHome(){
   const rows=[["r2","練習 1",R2.length,"6 大題・試算表＋401"],["r3","練習 2",R3.length,"10 大題・試算表＋401"],["rnd","隨機練習",10,"每組 10 題，可無限換新"]];
   const hist=st.hist||[],last=hist[hist.length-1],best=hist.reduce((a,h)=>Math.max(a,h.score),0);
@@ -244,6 +359,7 @@ function drawHome(){
    <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button></div>
    <div class="card"><h2>快問快答</h2><p class="kpi">${ql!=null?ql+"/10<small> 上一組</small>":"未答<small> 每組 10 題</small>"}</p><p class="note">科目分類、借貸方向、調整方式、折舊與 401 換算。</p><button class="btn ghost" data-tab="quiz">來一組</button></div>
   </div>
+  ${weakHtml()}
   <h2 class="sec">四種調整的判斷口訣</h2>
   <div class="tgrid">
    <div><b>原列資產或負債 → 以實轉虛</b>預付款、預收款先記在實帳戶。期末把<em>已發生</em>的部分轉成費用或收入。</div>
@@ -257,6 +373,11 @@ function drawHome(){
    <li><b>iPhone／iPad</b>：用 Safari 開啟本網頁，點下方「分享」，選「加入主畫面」。</li>
    <li><b>Android</b>：用 Chrome 開啟，點右上角「⋮」，選「安裝應用程式」或「加到主畫面」。</li>
    <li>安裝後只要開過一次，之後沒有網路也能練習。作答進度存在這台裝置上。</li></ol></details>
+  <details id="bk"><summary>進度備份與轉移</summary><p class="note">換手機或換瀏覽器時，先在舊裝置產生備份碼並複製，再到新裝置貼上還原。備份包含作答、錯題本、考試紀錄與弱點分析。</p>
+   <div class="acts"><button class="btn ghost sm" id="bkmake">產生備份碼</button><button class="btn ghost sm" id="bkcopy">複製備份碼</button></div>
+   <textarea id="bkout" readonly rows="3" placeholder="按「產生備份碼」"></textarea>
+   <label class="bkl" for="bkin">在新裝置還原</label><textarea id="bkin" rows="3" placeholder="把備份碼貼在這裡"></textarea>
+   <div class="acts"><button class="btn sm" id="bkload">還原進度</button></div><p class="note" id="bkmsg" role="status"></p></details>
   <p class="foot">題目與詳解取自兩份 14901 橫式雙欄模擬卷；隨機題與快問快答由程式依相同題型產生。</p>
   </section>`;
 }
@@ -272,12 +393,13 @@ function drawPractice(){
   const q=qs[i],k=keyOf(set,i),done=qs.filter((_,j)=>st.res[keyOf(set,j)]==="ok").length;
   const chips=qs.map((x,j)=>{const s=st.res[keyOf(set,j)];return`<button class="chip ${s==="ok"?"done":s==="bad"?"part":""}" aria-current="${j===i}" data-q="${j}" title="${x.t}">${j+1}</button>`}).join("");
   const src=set==="wb"?(st.wb[i].k.startsWith("rnd")?"隨機題":st.wb[i].k.startsWith("r2")?"練習 1":"練習 2"):SETS[set].name;
-  $("#q").innerHTML=`<div class="phead">${seg}<span class="score">全對 ${done}/${qs.length}</span>${set==="rnd"?`<button class="btn ghost sm" id="newset">換一組新題目</button>`:""}</div>
+  $("#q").innerHTML=`<div class="phead">${seg}<span class="score">全對 ${done}/${qs.length}</span></div>
+  ${set==="rnd"?`<div class="rtools"><label class="fsel" for="focus">題型</label><select id="focus">${Object.entries(FOC).map(([k,n])=>`<option value="${k}" ${st.focus===k?"selected":""}>${n}</option>`).join("")}</select><button class="btn ghost sm" id="newset">換一組</button><button class="btn ghost sm" id="share">分享</button></div>`:""}
   <div class="chips">${chips}</div>
   <div class="qhead"><div><span class="tag">${src}・${q.tax?"401 填表":"試算表與期末調整"}</span><h2>第 ${i+1} 題　${q.t}</h2></div>
    <div class="arrows"><button class="btn ghost sm" id="prev" ${i?"":"disabled"} aria-label="上一題">‹</button><button class="btn ghost sm" id="next2" aria-label="下一題">›</button></div></div>
-  ${qBody(q)}
-  <div class="fb"><div class="res" id="res"></div><div class="hints" id="hints"></div><div class="sol" id="sol"><h3>詳解</h3>${solHtml(q)}</div></div>
+  ${qBody(q,{fs:true})}
+  <div class="fb"><div class="res" id="res"></div><div id="diag"></div><div class="hints" id="hints"></div><div class="sol" id="sol"><h3>詳解</h3>${solHtml(q,{fs:true})}</div></div>
   <div class="dock"><div class="dk">
    <button class="btn" id="chk">批改</button><button class="btn ghost" id="hint">提示</button><button class="btn ghost" id="show">詳解</button>
    <details class="more"><summary class="btn ghost">更多</summary><div class="menu">
@@ -288,13 +410,15 @@ function drawPractice(){
 }
 function pCur(){const set=PS(),qs=qsOf(set),i=st.idx[set];return{set,qs,i,q:qs[i],k:keyOf(set,i),w:wOf(set,i)}}
 function doGrade(){
-  const{set,q,k,w,i}=pCur(),g=grade(q,collect());applyMarks(g.cells);
+  const{set,q,k,w,i}=pCur(),vals=collect(),g=grade(q,vals,{fs:true});applyMarks(g.cells);recordFirst(k,g.tags);
   const sc=score(q,g,w);st.res[k]=g.all?"ok":"bad";
   let note="";
   if(g.all){if(dropWrong(k)){note="，已從錯題本移出";if(set==="wb")removedCur=true}}else{addWrong(k,q,w);note="，已收進錯題本"}
   save();
   const r=$("#res");r.className="res show "+(g.all?"good":"meh");
   const pt=g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・");
+  const fsp=g.parts.find(p=>p.x),dg=diagnose(q,vals,{fs:true});
+  $("#diag").innerHTML=g.all&&(!fsp||fsp.g===fsp.t)?"":diagHtml(dg);
   r.innerHTML=g.all?`<span class="stamp">全對</span><span>每一格都正確${note}。<small>${pt}</small></span>`:`<span class="stamp">${sc.pts}/${sc.max}</span><span>紅色格子還要再算一次${note}。<small>${pt}（依原卷配分估算）</small></span>`;
   if(!removedCur){const c=document.querySelector(`.chip[data-q="${i}"]`);if(c){c.classList.remove("done","part");c.classList.add(g.all?"done":"part")}}
   const s=$(".score");if(s)s.textContent=`全對 ${q&&pCur().qs.filter((_,j)=>st.res[keyOf(set,j)]==="ok").length}/${pCur().qs.length}`;
@@ -313,12 +437,12 @@ const SRCN={r2:"練習 1",r3:"練習 2",rnd:"隨機新卷"};
 function drawExam(){
   const e=st.exam;
   if(!e){const hist=(st.hist||[]).slice().reverse();
-    $("#q").innerHTML=`<div class="exstart"><div class="card"><h2 class="vt">模擬考</h2><p>計時作答，考試中不能批改或看詳解，交卷後才顯示成績與每題失分。</p>
-    <div class="opt"><span>試卷</span><label><input type="radio" name="src" value="r2" checked> 練習 1（6 大題）</label><label><input type="radio" name="src" value="r3"> 練習 2（10 大題）</label><label><input type="radio" name="src" value="rnd"> 隨機新卷（10 大題）</label></div>
+    $("#q").innerHTML=`<div class="exstart"><div class="card"><h2 class="vt">模擬考</h2><p>計時作答，考試中不能批改或看詳解，交卷後才顯示成績與每題失分。</p>${st.examSeed?`<p class="banner">已載入分享的考卷（代碼 ${st.examSeed}）。選「隨機新卷」後開始，就是同一份題目。<button class="btn ghost sm" id="exclr">改用新題目</button></p>`:""}
+    <div class="opt"><span>試卷</span><label><input type="radio" name="src" value="r2" ${st.examSeed?"":"checked"}> 練習 1（6 大題）</label><label><input type="radio" name="src" value="r3"> 練習 2（10 大題）</label><label><input type="radio" name="src" value="rnd" ${st.examSeed?"checked":""}> 隨機新卷（10 大題）</label></div>
     <div class="opt"><span>時間</span><label><input type="radio" name="min" value="60"> 60 分鐘</label><label><input type="radio" name="min" value="90" checked> 90 分鐘</label><label><input type="radio" name="min" value="120"> 120 分鐘</label><label><input type="radio" name="min" value="0"> 不計時</label></div>
     <button class="btn" id="exgo">開始考試</button>
     <p class="note">配分：練習 1每題試算表 16 分（反推 4、分錄 6、試算表 6），401 20 分；練習 2與隨機卷每題 10 分（反推 2、分錄 4、試算表 4；401 銷項 3、進項 3、稅額 4）。各部分依答對比例給分。</p></div>
-    <div class="card"><h2>考試紀錄</h2>${hist.length?`<table class="rep"><thead><tr><th>日期</th><th>試卷</th><th>分數</th></tr></thead><tbody>${hist.slice(0,10).map(h=>`<tr><td>${h.d}</td><td>${SRCN[h.src]}</td><td class="${h.score>=60?"g":"b"}">${h.score}</td></tr>`).join("")}</tbody></table>`:`<p class="note">還沒有紀錄。交卷後會在這裡列出最近 10 次成績。</p>`}</div></div>`;return}
+    <div class="card"><h2>考試紀錄</h2>${hist.length?`<table class="rep"><thead><tr><th>日期</th><th>試卷</th><th>分數</th></tr></thead><tbody>${hist.slice(0,10).map(h=>`<tr><td>${h.d}</td><td>${SRCN[h.src]}${h.seed?`<small class="code">#${h.seed}</small>`:""}</td><td class="${h.score>=60?"g":"b"}">${h.score}</td></tr>`).join("")}</tbody></table>`:`<p class="note">還沒有紀錄。交卷後會在這裡列出最近 10 次成績。</p>`}</div></div>`;return}
   const qs=examQs();if(e.done)return drawReport();
   const i=e.i,q=qs[i],w=W[exW()];
   const chips=qs.map((x,j)=>{const has=e.ans[j]&&Object.keys(e.ans[j]).length;return`<button class="chip ${has?"filled":""}" aria-current="${j===i}" data-eq="${j}">${j+1}</button>`}).join("");
@@ -337,13 +461,13 @@ function tick(){const e=st.exam,c=byId("clock");if(!e||e.done||!c)return;
 function submitExam(){const e=st.exam,qs=examQs();
   e.result=qs.map((q,i)=>{const g=grade(q,e.ans[i]||{}),s=score(q,g,exW());if(!g.all)addWrong(examKey(i),q,exW());else dropWrong(examKey(i));st.res[examKey(i)]=g.all?"ok":"bad";return{pts:s.pts,max:s.max,each:s.each,all:g.all}});
   e.done=true;e.review=null;e.end=Date.now();
-  const dt=new Date();st.hist=(st.hist||[]).concat({d:`${dt.getMonth()+1}/${dt.getDate()}`,src:e.src,score:e.result.reduce((a,r)=>a+r.pts,0)}).slice(-30);
+  const dt=new Date();st.hist=(st.hist||[]).concat({d:`${dt.getMonth()+1}/${dt.getDate()}`,src:e.src,seed:e.src==="rnd"?e.seed:null,score:e.result.reduce((a,r)=>a+r.pts,0)}).slice(-30);
   save();draw()}
 function drawReport(){const e=st.exam,qs=examQs();
   if(e.review!=null){const i=e.review,q=qs[i],g=grade(q,e.ans[i]||{});
     $("#q").innerHTML=`<div class="phead"><button class="btn ghost sm" id="exback">← 回成績單</button><span class="score">得分 ${e.result[i].pts}/${e.result[i].max}</span></div>
     <div class="qhead"><div><span class="tag">檢討</span><h2>第 ${i+1} 大題　${q.t}</h2></div></div>${qBody(q)}
-    <div class="fb"><div class="res show ${g.all?"good":"meh"}"><span>${g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・")}。<small>綠色是答對，紅色是答錯。</small></span></div><div class="sol show"><h3>詳解</h3>${solHtml(q)}</div></div>`;
+    <div class="fb"><div class="res show ${g.all?"good":"meh"}"><span>${g.parts.map(p=>`${p.n} ${p.g}/${p.t}`).join("・")}。<small>綠色是答對，紅色是答錯。</small></span></div>${g.all?"":diagHtml(diagnose(q,e.ans[i]||{}))}<div class="sol show"><h3>詳解</h3>${solHtml(q)}</div></div>`;
     applyVals(e.ans[i]||{});applyMarks(g.cells);sums();inputs().forEach(el=>el.disabled=true);return}
   const tot=e.result.reduce((a,r)=>a+r.pts,0),used=e.end&&e.start?Math.round((e.end-e.start)/60000):0;
   $("#q").innerHTML=`<div class="report"><div class="big"><span class="stamp ${tot>=60?"pass":"fail"}">${tot}</span><div><h2>${tot>=60?"及格":"未達 60 分"}</h2><p>${SRCN[e.src]}・總分 ${tot} / 100・用時 ${used} 分鐘<br>沒全對的題目已收進錯題本。</p></div></div>
@@ -351,7 +475,7 @@ function drawReport(){const e=st.exam,qs=examQs();
   ${qs.map((q,i)=>{const r=e.result[i];return`<tr><td>${i+1}. ${q.t}</td><td class="${r.all?"g":"b"}">${r.pts} / ${r.max}</td><td>${r.each.join("・")}</td><td><button class="btn ghost sm" data-rev="${i}">檢討</button></td></tr>`}).join("")}
   </tbody></table></div>
   <p class="note">各部分順序：試算表題為 反推・分錄・試算表；401 題為 銷項・進項・稅額計算。分數依答對比例估算，正式評分以考場標準為準。</p>
-  <div class="acts"><button class="btn" id="exagain">再考一次</button><button class="btn ghost" data-tab="wb">去錯題本練習</button></div></div>`}
+  ${e.src==="rnd"?`<p class="note">試卷代碼 ${e.seed}：把這份考卷分享給同學，大家寫同一份題目再比分數。</p>`:""}<div class="acts"><button class="btn" id="exagain">再考一次</button>${e.src==="rnd"?`<button class="btn ghost" id="exshare">分享這份考卷</button>`:""}<button class="btn ghost" data-tab="wb">去錯題本練習</button></div></div>`}
 
 /* ---------- 快問快答畫面 ---------- */
 function drawQuiz(){
@@ -380,6 +504,8 @@ document.addEventListener("click",ev=>{
   if(b.dataset.tab){st.tab=b.dataset.tab;save();draw();scrollTo(0,0);return}
   if(b.dataset.go){st.tab="prac";st.set=b.dataset.go;save();draw();scrollTo(0,0);return}
   if(b.dataset.set){st.set=b.dataset.set;save();draw();return}
+  if(b.dataset.focus){st.tab="prac";st.set="rnd";st.focus=b.dataset.focus;st.seed=1+Math.floor(Math.random()*1e9);st.idx.rnd=0;save();draw();scrollTo(0,0);return}
+  if(b.dataset.smode){shareState.mode=b.dataset.smode;renderShare();return}
   if(b.dataset.q!=null){st.idx[PS()]=+b.dataset.q;save();draw();return}
   if(b.dataset.eq!=null){st.exam.i=+b.dataset.eq;save();draw();return}
   if(b.dataset.rev!=null){st.exam.review=+b.dataset.rev;save();draw();scrollTo(0,0);return}
@@ -389,14 +515,14 @@ document.addEventListener("click",ev=>{
     case"chk":return doGrade();
     case"hint":return doHint();
     case"show":{const s=$("#sol");s.classList.toggle("show");if(s.classList.contains("show"))s.scrollIntoView({behavior:"smooth",block:"nearest"});return}
-    case"fill":{close();applyVals(answerVals(pCur().q));inputs().forEach(el=>el.classList.remove("ok","bad"));st.draft[pCur().k]=collect();save();sums();$("#sol").classList.add("show");return}
+    case"fill":{close();st.filled[pCur().k]=1;applyVals(answerVals(pCur().q));inputs().forEach(el=>el.classList.remove("ok","bad"));st.draft[pCur().k]=collect();save();sums();$("#sol").classList.add("show");return}
     case"clr":{close();const{k}=pCur();inputs().forEach(el=>{el.value="";el.classList.remove("ok","bad")});delete st.res[k];delete st.draft[k];save();sums();$("#res").className="res";$("#sol").classList.remove("show");$("#hints").innerHTML="";hintN=0;byId("hint").textContent="提示";return}
     case"next":case"next2":return go(1);
     case"prev":return go(-1);
     case"newset":{st.seed=1+Math.floor(Math.random()*1e9);st.idx.rnd=0;save();draw();return}
     case"pr1":{const{q,i,set}=pCur();return doPrint([q],`人工記帳丙級・${SETS[set].name}`,i+1)}
     case"prall":{const{qs,set}=pCur();return doPrint(qs,`人工記帳丙級・${SETS[set].name}`,1)}
-    case"exgo":{const src=$('input[name="src"]:checked').value,mins=+$('input[name="min"]:checked').value;st.exam={src,seed:1+Math.floor(Math.random()*1e9),mins,start:Date.now(),i:0,ans:{},done:false};save();draw();return}
+    case"exgo":{const src=$('input[name="src"]:checked').value,mins=+$('input[name="min"]:checked').value;st.exam={src,seed:src==="rnd"&&st.examSeed?st.examSeed:1+Math.floor(Math.random()*1e9),mins,start:Date.now(),i:0,ans:{},done:false};st.examSeed=null;save();draw();return}
     case"exprev":st.exam.i--;save();draw();scrollTo(0,0);return;
     case"exnext":st.exam.i++;save();draw();scrollTo(0,0);return;
     case"exsubmit":{const n=examQs().filter((_,j)=>!(st.exam.ans[j]&&Object.keys(st.exam.ans[j]).length)).length;
@@ -409,9 +535,19 @@ document.addEventListener("click",ev=>{
     case"qznext":st.quiz.i++;st.quiz.picked=null;save();draw();return;
     case"qzagain":st.quiz=null;save();draw();return;
     case"inst":return doInstall();
+    case"share":return openShare(st.seed,st.focus,"paper");
+    case"exshare":return openShare(st.exam.seed,"all","exam");
+    case"scopy":return copyText(byId("surl").value,"smsg",byId("surl"));
+    case"sclose":return closeShare();
+    case"exclr":st.examSeed=null;save();draw();return;
+    case"bkmake":byId("bkout").value=mkBackup();byId("bkmsg").textContent="已產生，請按「複製備份碼」或長按選取複製。";return;
+    case"bkcopy":{if(!byId("bkout").value)byId("bkout").value=mkBackup();return copyText(byId("bkout").value,"bkmsg",byId("bkout"))}
+    case"bkload":{try{loadBackup(byId("bkin").value);b.id="bkload2";b.textContent="確定覆蓋目前進度？再按一次";byId("bkmsg").textContent="備份碼有效。還原會取代這台裝置目前的進度。"}catch(e){byId("bkmsg").textContent="備份碼無法辨識，請確認是否完整複製（開頭應為 AB14901:）。"}return}
+    case"bkload2":{try{const o=loadBackup(byId("bkin").value);Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,DEFAULTS(),o);norm();save();draw();const m=byId("bkmsg");if(m){byId("bk").open=true;m.textContent="已還原進度。"}}catch(e){byId("bkmsg").textContent="還原失敗，請重新複製備份碼。"}return}
   }
 });
 document.addEventListener("input",ev=>{const el=ev.target;if(el.id==="pans"){st.pans=el.checked;save();return}
+  if(el.id==="focus"){if(st.focus!==el.value){st.focus=el.value;st.idx.rnd=0;save();draw()}return}
   if(!el.closest(".grid"))return;el.classList.remove("ok","bad");sums();
   if(st.tab==="exam"&&st.exam&&!st.exam.done){st.exam.ans[st.exam.i]=collect();save();
     const c=document.querySelector(`.chip[data-eq="${st.exam.i}"]`);if(c)c.classList.toggle("filled",Object.keys(st.exam.ans[st.exam.i]).length>0)}
@@ -419,6 +555,46 @@ document.addEventListener("input",ev=>{const el=ev.target;if(el.id==="pans"){st.
 document.addEventListener("change",ev=>ev.target.dispatchEvent(new Event("input",{bubbles:true})),true);
 document.addEventListener("blur",ev=>{const el=ev.target;if(el.classList&&el.classList.contains("amt")){const v=num(el.value);if(v!=null&&!isNaN(v))el.value=f(v)}},true);
 document.addEventListener("click",ev=>{const m=document.querySelector("details.more[open]");if(m&&!m.contains(ev.target))m.open=false});
+
+/* ---------- 弱點分析 ---------- */
+function weakHtml(){
+  const ts=tagStats(),arr=Object.entries(ts).map(([t,v])=>({t,n:v.n,p:v.ok/v.n})).filter(x=>TAGN[x.t]).sort((a,b)=>a.p-b.p||b.n-a.n);
+  const tot=arr.reduce((a,x)=>a+x.n,0);
+  return`<div class="card weak"><div class="wh"><h2>弱點分析</h2><p class="note">依每題「第一次批改」的結果統計各題型答對率${tot?`，共 ${Object.keys(st.first).length} 題`:""}。用「填入答案」後才批改的題目不列入。</p></div>
+  ${arr.length?`<div class="wl">${(()=>{let nb=0,seen={};return arr.slice(0,8).map(x=>{const pc=Math.round(x.p*100),lo=x.p<.6,fo=TAG2FOC[x.t],btn=fo&&x.p<1&&nb<3&&!seen[fo];if(btn){nb++;seen[fo]=1}return`<div class="wr${lo?" lo":""}"><span class="wn">${TAGN[x.t]}</span><span class="pb"><i style="width:${Math.max(pc,2)}%"></i></span><span class="wp">${pc}%<small>${x.n} 次</small></span>${btn?`<button class="btn ghost sm" data-focus="${fo}">專練</button>`:`<span></span>`}</div>`}).join("")})()}</div>`
+  :`<p class="note">批改幾題之後，這裡會列出答對率最低的題型，並可按「專練」只練那一種。</p>`}</div>`;
+}
+/* ---------- 分享 ---------- */
+const PUB="https://vicky-sucoot.github.io/test-14901/";
+const baseURL=()=>/github\.io$/.test(location.hostname)?location.origin+location.pathname:PUB;
+const shareURL=(m,seed,focus)=>baseURL()+"#"+(m==="exam"?`exam-${seed}`:`paper-${seed}${focus&&focus!=="all"?"-"+focus:""}`);
+let shareState={};
+function openShare(seed,focus,mode){shareState={seed,focus,mode};renderShare();byId("modal").hidden=false;document.body.classList.add("lock");byId("scopy").focus()}
+function closeShare(){const m=byId("modal");if(m&&!m.hidden){m.hidden=true;document.body.classList.remove("lock")}}
+function renderShare(){const{seed,focus,mode}=shareState,url=shareURL(mode,seed,focus),fo=focus&&focus!=="all";
+  byId("modal").innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">分享給同學</h2>
+  <div class="seg"><button data-smode="paper" aria-selected="${mode==="paper"}">練習模式</button><button data-smode="exam" aria-selected="${mode==="exam"}" ${fo?"disabled":""}>考試模式</button></div>
+  <p class="note">${mode==="exam"?"對方打開後進入模擬考，選「隨機新卷」開始，就是同一份 10 大題考卷，交卷後可以互相比分數。":`對方打開後直接進入同一組隨機練習題${fo?`（${FOC[focus]}）`:""}。`}試卷代碼 ${seed}。${fo?"專練題組只能用練習模式分享。":""}</p>
+  <div class="qr" id="qr"></div>
+  <div class="urlrow"><input id="surl" readonly value="${url}" aria-label="分享連結"><button class="btn sm" id="scopy">複製連結</button></div>
+  <p class="note" id="smsg" role="status"></p><div class="acts"><button class="btn ghost" id="sclose">關閉</button></div></div>`;
+  try{const q=qrcode(0,"M");q.addData(url);q.make();byId("qr").innerHTML=q.createSvgTag(5,8)}catch(e){byId("qr").textContent="無法產生 QR Code，請改用複製連結。"}}
+function copyText(t,msgId,el){const m=byId(msgId);
+  const fall=()=>{if(el){el.focus();el.select()}if(m)m.textContent="請長按（或 Ctrl+C）複製已選取的文字。"};
+  try{navigator.clipboard.writeText(t).then(()=>{if(m)m.textContent="已複製。"},fall)}catch(e){fall()}}
+function route(){const m=location.hash.match(/^#(paper|exam)-(\d{1,10})(?:-([a-z]+))?$/);if(!m)return false;
+  const seed=+m[2];
+  if(m[1]==="paper"){st.tab="prac";st.set="rnd";st.seed=seed;st.focus=FOC[m[3]]?m[3]:"all";st.idx.rnd=0}
+  else{st.tab="exam";if(st.exam&&st.exam.done)st.exam=null;st.examSeed=seed}
+  save();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}return true}
+/* ---------- 備份 ---------- */
+function qFromKey(k){let m=k.match(/^(r2|r3):(\d+)$/);if(m)return(m[1]==="r2"?R2:R3)[+m[2]];m=k.match(/^rnd(\d+)(?:-([a-z]+))?:(\d+)$/);if(m)return gen(+m[1],m[2]||"all")[+m[3]];return null}
+function mkBackup(){const o=Object.assign({},st,{wb:st.wb.map(x=>qFromKey(x.k)?{k:x.k,w:x.w}:x),exam:st.exam&&!st.exam.done?st.exam:null});
+  const keep=new Set([...Object.keys(st.res).filter(k=>st.res[k]!=="ok"),...st.wb.map(x=>x.k)]);
+  o.draft=Object.fromEntries(Object.entries(st.draft).filter(([k])=>keep.has(k)||!k.startsWith("rnd")));
+  return"AB14901:"+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function loadBackup(t){t=(t||"").replace(/\s+/g,"");if(!t.startsWith("AB14901:"))throw new Error("bad");const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(8)))));if(!o||typeof o!=="object"||!o.idx)throw new Error("bad");
+  o.wb=(o.wb||[]).map(x=>x.q?x:{k:x.k,w:x.w,q:qFromKey(x.k)}).filter(x=>x.q);return o}
 
 /* ---------- 安裝到手機 ---------- */
 let deferred=null;
@@ -428,6 +604,10 @@ if(isIOS&&window.self===window.top)byId("inst").hidden=false;
 function doInstall(){if(deferred){deferred.prompt();deferred=null;byId("inst").hidden=true;return}st.tab="home";save();draw();const d=byId("howto");d.open=true;d.scrollIntoView({behavior:"smooth"})}
 if("serviceWorker" in navigator&&location.protocol==="https:"&&window.self===window.top){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 
+norm();route();
+window.addEventListener("hashchange",()=>{if(route())draw()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeShare()});
+byId("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeShare()});
 if(["r2","r3","rnd"].includes(st.tab)){st.set=st.tab;st.tab="prac"}
 if(!["r2","r3","rnd"].includes(st.set))st.set="r2";
 if(!NAV.some(t=>t[0]===st.tab))st.tab="home";

@@ -205,6 +205,51 @@ input.amt{width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
 .opt-b.right b,.opt-b.wrong b{color:inherit}
 .opt-b:disabled{cursor:default}
 #print{display:none}
+/* weakness */
+.weak{margin-top:14px;background:var(--bg);display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 28px;align-items:start}
+@media(max-width:760px){.weak{grid-template-columns:minmax(0,1fr)}}
+.wh .note{margin:0}
+.wl{display:grid;gap:2px}
+.wr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.6em 4.4em;gap:12px;align-items:center;min-height:46px;border-bottom:1px solid var(--line)}
+.wr:last-child{border-bottom:0}
+.wn{font-weight:500}
+.wp{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.wp small{display:block;font-weight:400;font-size:12px;color:var(--mut);line-height:1.2}
+.wr .pb i{background:var(--ok)}
+.wr.lo .pb i{background:var(--red)}.wr.lo .wp{color:var(--red)}
+@media(max-width:520px){.wr{grid-template-columns:minmax(0,1fr) 4.2em 4.4em;row-gap:4px;padding:6px 0}.wr .pb{grid-column:1/-1;grid-row:2}.wn{grid-row:1}}
+/* random tools */
+.rtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 14px}
+.fsel{font-weight:700;color:var(--mut)}
+.rtools select{min-height:40px;max-width:100%}
+/* statements */
+.fsg{grid-template-columns:minmax(0,1fr);margin-top:18px}
+.fsg h3 small{font-weight:500;font-size:13px;color:var(--mut);margin-left:6px}
+.fsrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px}
+@media(max-width:900px){.fsrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.fsrow{grid-template-columns:minmax(0,1fr)}}
+.fsrow label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+.fsrow input{width:8.5em}
+/* diagnosis */
+.diag{margin-top:12px;border:1.5px solid var(--red);border-radius:10px;padding:12px 16px;background:var(--bg)}
+.diag b{color:var(--red)}
+.diag ul{margin:6px 0 0;padding-left:1.3em}
+.diag li{margin:4px 0}
+/* share modal */
+#modal{position:fixed;inset:0;z-index:60;background:rgb(0 0 0 / .45);display:grid;place-items:center;padding:16px}
+#modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:16px;padding:20px;width:min(440px,100%);max-height:calc(100% - 32px);overflow:auto}
+.mbox h2{font:700 22px "Noto Serif TC",serif;margin:0 0 12px}
+.qr{display:grid;place-items:center;background:#fff;border-radius:12px;padding:8px;margin:12px auto;width:fit-content;color:#000;font-size:14px}
+.qr svg{display:block;width:200px;height:200px}
+.urlrow{display:flex;gap:8px}
+.urlrow input{flex:1;font-size:14px}
+body.lock{overflow:hidden}
+.banner{background:var(--tint);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.code{display:block;color:var(--mut);font-size:12px}
+#bk{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--card)}
+#bk textarea{width:100%;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px;resize:vertical}
+.bkl{display:block;font-weight:700;margin-top:14px}
 @media(max-width:600px){th,td{padding:5px 4px}input.amt{width:6.2em}.qhead h2{font-size:21px}.exbar{top:59px}}
 @media print{
   body>*:not(#print){display:none!important}
@@ -231,6 +276,8 @@ input.amt{width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
 </div></header>
 <main><div id="q"><p>載入中…</p></div></main>
 <div id="print"></div>
+<div id="modal" hidden></div>
+<script src="qrcode.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
