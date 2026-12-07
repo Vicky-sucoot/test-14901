@@ -88,7 +88,7 @@ h1,h2,h3{text-wrap:balance}
 .tgrid div{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card);font-size:15px}
 .tgrid b{display:block;color:var(--red);margin-bottom:4px;font-size:16px}
 .tgrid em{font-style:normal;font-weight:700;color:var(--blue)}
-details#howto{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--card)}
+details#howto,details#scope{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--card)}
 summary{font-weight:700;cursor:pointer}
 details ol{margin:8px 0 0;padding-left:1.4em}
 .foot{font-size:13px;color:var(--mut);margin:20px 0 0}
@@ -134,6 +134,13 @@ input.amt{width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
 .ent span{font-size:14px;color:var(--mut)}
 .ent select{width:100%}
 @media(max-width:520px){.ent{grid-template-columns:auto minmax(0,1fr)}.ent input.amt{grid-column:1/-1;width:100%}}
+.jtx{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.jtx:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.jd{margin:0 0 8px;line-height:1.6}.jd small{color:var(--mut);margin-left:6px;white-space:nowrap}
+.ent.jl{grid-template-columns:minmax(0,1fr) 76px 120px}
+@media(max-width:520px){.ent.jl{grid-template-columns:minmax(0,1fr) 70px}.ent.jl input.amt{grid-column:1/-1}}
+.scope{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:14px}.scope td:first-child{width:92px}.scope td{white-space:normal;text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.scope td:first-child{white-space:nowrap;font-weight:600}
+.lv{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;white-space:nowrap}.lv.y{background:#e3f4ea;color:#17683a}.lv.p{background:#fff3d6;color:#8a5a00}
+
 .extra{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;align-items:center}
 .fb{margin-top:4px}
 .res{margin-top:14px;padding:12px 16px;border-radius:10px;font-weight:700;display:none;align-items:center;gap:14px}
