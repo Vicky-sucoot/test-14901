@@ -4,32 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>人工記帳丙級練習</title>
+<meta name="theme-color" content="#1f4e9c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="記帳丙級">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday study tool, calm and exact
    IDEA a ruled accounting ledger sheet: red double rules, blue figures, a stamp for the grade
    PICTURE the live worksheet itself: stem + trial balance on the left, adjusted trial balance on the right
-   COLOUR white paper, ink, ledger red #c8102e for rules and errors, ledger blue #1f4e9c for figures, pale green #eef6ef paper for answer rows
+   COLOUR white paper, ink, ledger red #c8102e for rules and errors, ledger blue #1f4e9c for figures, pale green paper for answers
    TYPE Noto Serif TC for titles, Noto Sans TC for text and figures
-   LAYOUT top strip with round tabs and question chips; two columns above 900px, one column below */
+   LAYOUT top strip with mode tabs; two columns above 900px, one column below */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--mut:light-dark(#5b6068,#a3a8b0);--red:light-dark(#c8102e,#ff6b7d);--blue:light-dark(#1f4e9c,#8fb4ff);--paper:light-dark(#eef6ef,#16231a);--line:light-dark(#d9dde2,#2c3036);--ok:light-dark(#0f7a3d,#5fd38d);--okbg:light-dark(#e3f5ea,#123222);--badbg:light-dark(#fde8eb,#3a1519);--card:light-dark(#fafbfc,#191c20)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 header{border-bottom:3px double var(--red);padding:18px max(4vw,16px) 12px}
+.top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 h1{font:700 clamp(26px,4vw,38px)/1.1 "Noto Serif TC",serif;margin:0 0 4px;letter-spacing:-.01em}
 .sub{color:var(--mut);margin:0;font-size:15px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.tab{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;padding:8px 16px;border-radius:8px;cursor:pointer;min-height:44px}
+.tab{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer;min-height:44px}
 .tab[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.chip{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px "Noto Sans TC",sans-serif;cursor:pointer;position:relative}
+.cnt{display:inline-block;margin-left:6px;min-width:1.6em;padding:0 6px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;line-height:1.6}
+.bar,.exbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
+.exbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px "Noto Sans TC",sans-serif;cursor:pointer}
 .chip[aria-current=true]{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
 .chip.done{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .chip.part{background:var(--badbg);border-color:var(--red)}
-.score{margin-left:auto;font-weight:700;color:var(--mut);align-self:center;white-space:nowrap}
+.chip.filled{background:var(--paper)}
+.score{font-weight:700;color:var(--mut);white-space:nowrap}
+.pr{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.ck{display:flex;gap:6px;align-items:center;font-size:15px;white-space:nowrap}
+.ck input{width:20px;height:20px;min-height:0}
+.clock{font:700 22px "Noto Sans TC",sans-serif;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock.late{color:var(--red)}
+.exsub{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 main{padding:20px max(4vw,16px) 40px;max-width:1280px;margin:0 auto}
 .qhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
 .qhead h2{font:700 clamp(22px,3vw,30px)/1.2 "Noto Serif TC",serif;margin:0}
@@ -48,6 +65,7 @@ tfoot td{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);fon
 td.num{color:var(--blue);font-weight:500}
 .scroll{overflow-x:auto}
 input,select{font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:40px}
+input:disabled,select:disabled{opacity:1;color:var(--ink)}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 input.amt{width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
 .ok{background:var(--okbg)!important;border-color:var(--ok)!important}
@@ -56,41 +74,87 @@ input.amt{width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
 .ent span{font-size:14px;color:var(--mut)}
 .ent select{width:100%}
 @media(max-width:520px){.ent{grid-template-columns:auto minmax(0,1fr)}.ent input.amt{grid-column:1/-1;width:100%}}
-.unk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0}
-.unk label{font-weight:700;min-width:6em}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .btn{font:700 16px "Noto Sans TC",sans-serif;min-height:44px;padding:8px 18px;border-radius:8px;border:1.5px solid var(--blue);background:var(--blue);color:var(--bg);cursor:pointer}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:15px}
 .btn.ghost{background:var(--bg);color:var(--blue)}
 .btn.warn{background:var(--bg);color:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
 .res{margin-top:14px;padding:12px 14px;border-radius:8px;font-weight:700;display:none}
 .res.show{display:block}
 .res.good{background:var(--okbg);color:var(--ok)}
 .res.meh{background:var(--badbg);color:var(--red)}
+.pts{display:block;font-weight:500;font-size:14px;margin-top:4px;color:var(--mut)}
 .stamp{display:inline-block;border:3px solid currentColor;border-radius:50%;padding:4px 12px;margin-right:10px;transform:rotate(-8deg);font-family:"Noto Serif TC",serif}
+.hints p{margin:12px 0 0;padding:10px 14px;border-radius:8px;background:var(--card);border:1px dashed var(--blue)}
+.hints p.je{color:var(--blue);font-weight:700}
 .sol{display:none;margin-top:16px;border-left:4px solid var(--red);background:var(--paper);padding:14px 16px;border-radius:0 8px 8px 0}
 .sol.show{display:block}
 .sol p{margin:0 0 8px}
 .sol .je{font-weight:700;color:var(--blue)}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}
 .extra{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;align-items:center}
+.empty,.exstart,.report,.quiz{max-width:760px}
+.empty h2,.exstart h2,.report h2{font:700 28px/1.2 "Noto Serif TC",serif;margin:0 0 8px}
+.opt{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0}
+.opt>span{font-weight:700;width:3em}
+.opt label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+.opt input{width:20px;height:20px;min-height:0}
+.big{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.big .stamp{font-size:40px;padding:10px 22px}
+.big p{margin:0;color:var(--mut)}
+.stamp.pass{color:var(--ok)}.stamp.fail{color:var(--red)}
+.rep td.g{color:var(--ok);font-weight:700}.rep td.b{color:var(--red);font-weight:700}
+.qzbar{display:flex;justify-content:space-between;font-weight:700;color:var(--mut)}
+.meter{height:6px;background:var(--line);border-radius:3px;margin:8px 0 18px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue)}
+.qzq{font:700 clamp(20px,3vw,26px)/1.45 "Noto Serif TC",serif;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt-b{text-align:left;font:500 17px "Noto Sans TC",sans-serif;padding:12px 16px;min-height:52px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt-b:hover:not(:disabled){border-color:var(--blue)}
+.opt-b.right{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:700}
+.opt-b.wrong{background:var(--badbg);border-color:var(--red);color:var(--red)}
+.opt-b:disabled{cursor:default}
 .tips{margin-top:28px;border-top:3px double var(--red);padding-top:16px}
 .tips h3{font:700 20px "Noto Serif TC",serif;margin:0 0 10px}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px}
 .tgrid div{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--card);font-size:15px}
 .tgrid b{color:var(--red)}
+details{margin-top:16px;border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--card)}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+details ol{margin:8px 0 0;padding-left:1.4em}
 footer{font-size:13px;color:var(--mut);text-align:center;padding:0 16px 24px}
-@media(max-width:600px){th,td{padding:5px 4px}input.amt{width:6.2em}}
+#print{display:none}
+@media(max-width:600px){th,td{padding:5px 4px}input.amt{width:6.2em}.pr{margin-left:0}}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block;color:#000;font:12pt/1.5 "Noto Sans TC",sans-serif}
+  #print h1{font-size:18pt;margin:0 0 4pt}
+  #print h2{font-size:14pt;margin:0 0 6pt;border-bottom:1.5pt solid #000}
+  #print h3{font-size:12pt;margin:8pt 0 2pt}
+  #print .pq{page-break-before:always}
+  #print .pq:first-of-type{page-break-before:auto}
+  #print table{margin:6pt 0 10pt;width:100%}
+  #print th,#print td{border:1px solid #000;padding:4pt 6pt;height:22pt;color:#000}
+  #print .line{margin:10pt 0}
+  #print .pa{page-break-inside:avoid;border-bottom:1px solid #999;padding-bottom:4pt}
+  #print .pa p{margin:2pt 0;font-size:10.5pt}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>人工記帳丙級 期末調整與 401 練習</h1>
-  <p class="sub">模擬卷第 2 回（6 題）與第 3 回（10 題）。直接在表格上作答，按「批改」看哪一格錯。</p>
+  <div class="top">
+    <div>
+      <h1>人工記帳丙級 期末調整與 401 練習</h1>
+      <p class="sub">模擬卷第 2、3 回共 16 題，另有隨機題、錯題本、計時模擬考與觀念快問快答。</p>
+    </div>
+    <button class="btn ghost sm" id="inst" hidden>安裝到手機</button>
+  </div>
   <div class="tabs" role="tablist" id="tabs"></div>
-  <div class="chips" id="chips"></div>
 </header>
 <main>
-  <div id="q"></div>
+  <div id="q"><p>載入中…</p></div>
   <section class="tips">
     <h3>四種調整的判斷口訣</h3>
     <div class="tgrid">
@@ -100,221 +164,19 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:0 16px 24px}
       <div><b>折舊與用品</b><br>折舊＝（成本－殘值）÷ 年限 × 月數/12。用品耗用＝帳上－盤存。</div>
       <div><b>401 含稅換算</b><br>含稅 ÷ 1.05＝未稅；稅額＝未稅 × 5%。應納＝銷項－進項－上期留抵，負數轉為留抵。</div>
     </div>
+    <details id="howto">
+      <summary>安裝到手機桌面、離線使用</summary>
+      <ol>
+        <li><b>iPhone／iPad</b>：用 Safari 開啟本網頁，點下方「分享」按鈕，選「加入主畫面」。</li>
+        <li><b>Android</b>：用 Chrome 開啟，點右上角「⋮」，選「安裝應用程式」或「加到主畫面」。若網頁右上角出現「安裝到手機」按鈕，也可以直接點它。</li>
+        <li>安裝後只要開過一次，之後沒有網路也能練習。作答進度存在這台裝置上。</li>
+      </ol>
+    </details>
   </section>
 </main>
-<footer>題目與詳解取自兩份 14901 橫式雙欄模擬卷。作答進度只存在這台裝置的瀏覽器。</footer>
-<script>
-{
-const R2=[
-{t:"預付保險與未付薪資",stem:"調整前兩欄各為 <b>192,000</b>。表中保險費餘額全數來自 <b>10/1</b> 支付的一年期保單，保障自付款日起算。12 月最後 <b>3</b> 個工作日薪資尚未入帳，每日 <b>2,400</b> 元。",
-pre:[["現金",48000],["應收帳款",26000],["設備成本",80000],["保險費","?"],["薪資支出",14000],["應付帳款",,22000],["業主資本",,100000],["服務收入",,70000]],
-unk:{"保險費":[24000,"D"]},je:[["預付保險費","保險費",18000],["薪資支出","應付薪資",7200]],
-post:[["現金",48000],["應收帳款",26000],["設備成本",80000],["保險費",6000],["薪資支出",21200],["應付帳款",,22000],["業主資本",,100000],["服務收入",,70000],["預付保險費",18000],["應付薪資",,7200]],
-sol:["借方已知合計 168,000，保險費原借餘 192,000－168,000＝24,000。原列費用，採以虛轉實。次年尚有 9 個月，24,000 × 9/12＝18,000。","[借] 預付保險費 18,000　[貸] 保險費 18,000","已發生未入帳薪資＝2,400 × 3＝7,200。","[借] 薪資支出 7,200　[貸] 應付薪資 7,200","借方合計與貸方合計各 199,200。"]},
-{t:"預收服務與預付租金",stem:"表中所有預收服務收入均來自 <b>11/1</b> 收取的一筆 <b>5 個月</b>服務費，服務自當月起每月等額完成。預付租金均來自 <b>9/1</b> 付款，租期為 <b>6 個月</b>。",
-pre:[["現金",84000],["應收帳款",24000],["設備成本",120000],["預付租金",36000],["薪資支出",26000],["應付帳款",,40000],["業主資本",,150000],["服務收入",,50000],["預收服務收入","?"]],
-unk:{"預收服務收入":[50000,"C"]},je:[["預收服務收入","服務收入",20000],["租金支出","預付租金",24000]],
-post:[["現金",84000],["應收帳款",24000],["設備成本",120000],["預付租金",12000],["薪資支出",26000],["應付帳款",,40000],["業主資本",,150000],["服務收入",,70000],["預收服務收入",,30000],["租金支出",24000]],
-sol:["已知借方 290,000，已知貸方 240,000，預收服務原貸餘 50,000。原列負債，採以實轉虛，已賺得 50,000 × 2/5＝20,000。","[借] 預收服務收入 20,000　[貸] 服務收入 20,000","預付款列資產，採以實轉虛。9～12 月使用 4 個月，36,000 × 4/6＝24,000。","[借] 租金支出 24,000　[貸] 預付租金 24,000","借方合計與貸方合計各 290,000。"]},
-{t:"從已賺得收入反推預收",stem:"表中服務收入只包含 <b>9/1</b> 一次收取的<b>半年</b>服務費，收款時全數入帳。從 9 月起按月等額提供服務，到年底已賺得 <b>48,000</b>。保單於 <b>10/1</b> 生效、期限<b>一年</b>，保費付款時已全數借記預付保險費。",
-pre:[["現金",90000],["應收帳款",18000],["設備成本",90000],["預付保險費",20000],["薪資支出",20000],["應付帳款",,36000],["業主資本","?"],["服務收入","?"]],
-unk:{"業主資本":[130000,"C"],"服務收入":[72000,"C"]},je:[["服務收入","預收服務收入",24000],["保險費","預付保險費",5000]],
-post:[["現金",90000],["應收帳款",18000],["設備成本",90000],["預付保險費",15000],["薪資支出",20000],["應付帳款",,36000],["業主資本",,130000],["服務收入",,48000],["預收服務收入",,24000],["保險費",5000]],
-sol:["每月收入＝48,000 ÷ 4＝12,000，原收款 72,000。已知借方 238,000，資本＝238,000－36,000－72,000＝130,000。服務費原列收入，採以虛轉實，尚未賺得 24,000。","[借] 服務收入 24,000　[貸] 預收服務收入 24,000","保險費原列資產，採以實轉虛。已到期 3 個月，20,000 × 3/12＝5,000。","[借] 保險費 5,000　[貸] 預付保險費 5,000","借方合計與貸方合計各 238,000。"]},
-{t:"由期末未耗用額反推原付款",stem:"租金支出全部來自 <b>10/1</b> 一次預付 <b>8 個月</b>的辦公室租金，租期從 10 月起。年底尚未使用的租金為 <b>35,000</b>。預收租金全部來自 <b>12/1</b> 收取的 <b>3 個月</b>轉租租金，自 12 月起每月等額賺得。設備於 <b>7/1</b> 開始使用，殘值 <b>12,000</b>，耐用 <b>6 年</b>，採直線法按月計提，本年尚未提列。",
-pre:[["現金",70000],["設備成本",132000],["租金支出","?"],["薪資支出",30000],["應付帳款",,42000],["業主資本","?"],["服務收入",,70000],["預收租金",,27000]],
-unk:{"租金支出":[56000,"D"],"業主資本":[149000,"C"]},je:[["預付租金","租金支出",35000],["預收租金","租金收入",9000],["折舊","累計折舊",10000]],
-post:[["現金",70000],["設備成本",132000],["租金支出",21000],["薪資支出",30000],["應付帳款",,42000],["業主資本",,149000],["服務收入",,70000],["預收租金",,18000],["預付租金",35000],["租金收入",,9000],["折舊",10000],["累計折舊",,10000]],
-sol:["租金尚未用 5 個月，每月為 35,000 ÷ 5＝7,000，原付款 56,000。借方合計 288,000，資本＝288,000－42,000－70,000－27,000＝149,000。原列費用，採以虛轉實，轉回預付租金 35,000。","[借] 預付租金 35,000　[貸] 租金支出 35,000","原列負債，採以實轉虛。已賺得租金＝27,000 ÷ 3＝9,000。","[借] 預收租金 9,000　[貸] 租金收入 9,000","折舊＝(132,000－12,000) ÷ 6 × 6/12＝10,000。","[借] 折舊 10,000　[貸] 累計折舊 10,000","借方合計與貸方合計各 298,000。"]},
-{t:"混合記帳基礎與報表驗算",stem:"表中預付保險費為 <b>7/1</b> 支付的 <b>15 個月</b>保單。租金支出為 <b>11/1</b> 一次預付的 <b>5 個月</b>租金。服務收入中含一筆 <b>12/1</b> 收取並全數列收入的服務費，涵蓋 12 月起 <b>4 個月</b>，該筆服務到年底已賺得 <b>9,000</b>。另有薪資 <b>6,000</b> 尚未入帳。請另求調整後淨利、期末資產總額，假設無提取或新增投資。",
-pre:[["現金",100000],["應收帳款",40000],["設備成本",150000],["預付保險費",45000],["租金支出",25000],["薪資支出",42000],["累計折舊",,24000],["應付帳款",,56000],["業主資本",,190000],["服務收入","?"]],
-unk:{"服務收入":[132000,"C"]},je:[["保險費","預付保險費",18000],["預付租金","租金支出",15000],["服務收入","預收服務收入",27000],["薪資支出","應付薪資",6000]],
-post:[["現金",100000],["應收帳款",40000],["設備成本",150000],["預付保險費",27000],["租金支出",10000],["薪資支出",48000],["累計折舊",,24000],["應付帳款",,56000],["業主資本",,190000],["服務收入",,105000],["保險費",18000],["預付租金",15000],["預收服務收入",,27000],["應付薪資",,6000]],
-extra:[["本期淨利",29000],["資產總額",308000]],
-sol:["保單先列資產。已到期 6 個月，45,000 × 6/15＝18,000。","[借] 保險費 18,000　[貸] 預付保險費 18,000","租金先列費用。尚未使用 3 個月，25,000 × 3/5＝15,000。","[借] 預付租金 15,000　[貸] 租金支出 15,000","借方 402,000，已知貸方 270,000，原服務收入 132,000。此筆預收服務費共 9,000 × 4＝36,000，先列收入，尚未賺得 27,000。","[借] 服務收入 27,000　[貸] 預收服務收入 27,000","已發生未入帳，增列薪資支出及應付薪資。","[借] 薪資支出 6,000　[貸] 應付薪資 6,000","借方合計與貸方合計各 408,000。淨利＝105,000－18,000－10,000－48,000＝29,000。資產總額＝100,000＋40,000＋150,000－24,000＋27,000＋15,000＝308,000。負債 89,000＋期末權益 219,000，與資產總額相等。"]},
-{t:"從空白表填列 401",tax:true,stem:"<b>澄川商號　7～8 月期</b>　一般稅額計算<br>1. 開給營業人的應稅銷售未稅 480,000 元。<br>2. 開給消費者的應稅銷售<b>含稅</b> 210,000 元。<br>3. 營業人客戶本期退回商品，未稅 30,000 元。<br>4. 可扣抵進貨及費用未稅 310,000 元，尚未扣除本期進貨退出未稅 20,000 元。<br>5. 另購入可全額扣抵的營業用固定資產，未稅 60,000 元。上期累積留抵 4,300 元。<br>稅率 5%，退折憑證合規。零稅率、其他銷售及稅額調整均為零。",
-s:[["開給營業人：應稅銷售",480000,24000],["開給消費者：應稅銷售",200000,10000],["減：銷貨退回及折讓",30000,1500],["應稅銷售合計",650000,32500]],
-p:[["進貨及費用：退折前",310000,15500],["減：進貨退出及折讓",20000,1000],["進貨及費用：退折後",290000,14500],["固定資產可扣抵",60000,3000]],
-c:[["銷項稅額合計",32500],["得扣抵進項稅額合計",17500],["上期累積留抵",4300],["本期應實繳稅額",10700],["本期申報留抵稅額",0],["本期應退稅額",0],["本期累積留抵稅額",0]],
-sol:["210,000 ÷ 1.05＝200,000，稅額 10,000。","銷項稅額＝24,000＋10,000－1,500＝32,500。","進項稅額＝15,500－1,000＋3,000＝17,500。","本期應實繳＝32,500－17,500－4,300＝10,700，留抵為 0。"]}
-];
-const R3B=(stem,pre,unk,je,post,sol,tot)=>({stem,pre,unk,je,post,sol:sol.concat(["借貸合計各 "+f(tot)+"。"])});
-const base=(a,b,c,d,e,f2,g)=>[["現金",a],["應收帳款",b],["設備成本",c],["水電費",d],["應付帳款",,e],["其他服務收入",,f2]];
-const R3=[
-Object.assign(R3B("<b>10/1</b> 一次支付 <b>12 個月</b>的保險費，從當月起按月等額認列，表中「保險費」只包含這筆款項。截至 12/31，<b>已耗用</b>金額為 <b>4,500</b> 元。年底另有薪資 <b>7,200</b> 元已發生，尚未付款或入帳。",
-base(66000,27000,100000,15000,25000,37000).concat([["保險費","?"],["業主資本",,164000]]),{"保險費":[18000,"D"]},[["預付保險費","保險費",13500],["薪資支出","應付薪資",7200]],
-base(66000,27000,100000,15000,25000,37000).concat([["保險費",4500],["業主資本",,164000],["預付保險費",13500],["薪資支出",7200],["應付薪資",,7200]]),
-["已耗用期間共 3 個月。每月＝4,500 ÷ 3＝1,500。原款＝1,500 × 12＝18,000，原列「保險費」借方。","剩餘 13,500，原帳採「以虛轉實」。","[借] 預付保險費 13,500　[貸] 保險費 13,500","把已發生但未支付的金額同時列為費用及應付款。","[借] 薪資支出 7,200　[貸] 應付薪資 7,200"],233200),{t:"預付保險與應計薪資"}),
-Object.assign(R3B("<b>9/1</b> 一次支付 <b>8 個月</b>的租金支出，從當月起按月等額認列，表中「預付租金」只包含這筆款項。截至 12/31，<b>尚未耗用</b>金額為 <b>18,000</b> 元。另有已完成的獨立服務 <b>8,800</b> 元尚未收款，也未入帳。",
-base(68000,28000,104000,16000,26000,38000).concat([["預付租金","?"],["業主資本",,188000]]),{"預付租金":[36000,"D"]},[["租金支出","預付租金",18000],["應收帳款","其他服務收入",8800]],
-[["現金",68000],["應收帳款",36800],["設備成本",104000],["水電費",16000],["應付帳款",,26000],["其他服務收入",,46800],["預付租金",18000],["業主資本",,188000],["租金支出",18000]],
-["尚未耗用期間共 4 個月。每月＝18,000 ÷ 4＝4,500。原款＝4,500 × 8＝36,000，原列「預付租金」借方。","本期應認列 18,000，剩餘 18,000。原帳採「以實轉虛」。","[借] 租金支出 18,000　[貸] 預付租金 18,000","服務已完成，同時增加應收帳款與收入。","[借] 應收帳款 8,800　[貸] 其他服務收入 8,800"],260800),{t:"預付租金與應收服務費"}),
-Object.assign(R3B("<b>11/1</b> 一次收取 <b>5 個月</b>的服務款，從當月起按月等額認列，表中「預收服務收入」只包含這筆款項。截至 12/31，<b>已賺得</b>金額為 <b>12,000</b> 元。用品盤點剩 <b>5,700</b> 元；用品帳上 12,000 元，尚未登錄本期耗用。",
-base(70000,29000,108000,17000,27000,39000).concat([["用品盤存",12000],["預收服務收入","?"],["業主資本",,140000]]),{"預收服務收入":[30000,"C"]},[["預收服務收入","服務收入",12000],["文具用品","用品盤存",6300]],
-base(70000,29000,108000,17000,27000,39000).concat([["用品盤存",5700],["預收服務收入",,18000],["業主資本",,140000],["服務收入",,12000],["文具用品",6300]]),
-["已賺得期間共 2 個月。每月＝12,000 ÷ 2＝6,000。原款＝6,000 × 5＝30,000，原列「預收服務收入」貸方。","剩餘 18,000，原帳採「以實轉虛」。","[借] 預收服務收入 12,000　[貸] 服務收入 12,000","耗用額＝12,000－5,700＝6,300。","[借] 文具用品 6,300　[貸] 用品盤存 6,300"],236000),{t:"預收服務費與用品盤點"}),
-Object.assign(R3B("<b>10/1</b> 一次收取 <b>8 個月</b>的租金款，從當月起按月等額認列，表中「租金收入」只包含這筆款項。截至 12/31，<b>尚未賺得</b>金額為 <b>25,000</b> 元。表中設備均於 <b>7/1</b> 購入並開始使用，殘值 <b>12,000</b> 元、耐用 <b>5 年</b>，採直線法按月提列，本年度尚未計提。",
-base(72000,30000,102000,18000,28000,40000).concat([["租金收入","?"],["業主資本",,114000]]),{"租金收入":[40000,"C"]},[["租金收入","預收租金",25000],["折舊","累計折舊",9000]],
-base(72000,30000,102000,18000,28000,40000).concat([["租金收入",,15000],["業主資本",,114000],["預收租金",,25000],["折舊",9000],["累計折舊",,9000]]),
-["尚未賺得期間共 5 個月。每月＝25,000 ÷ 5＝5,000。原款＝5,000 × 8＝40,000，原列「租金收入」貸方。","本期應認列 15,000，剩餘 25,000。原帳採「以虛轉實」。","[借] 租金收入 25,000　[貸] 預收租金 25,000","折舊＝（102,000－12,000）÷ 5 × 6/12＝9,000。","[借] 折舊 9,000　[貸] 累計折舊 9,000"],231000),{t:"預收租金與設備折舊"}),
-Object.assign(R3B("<b>7/1</b> 一次支付 <b>15 個月</b>的保險費，從當月起按月等額認列，表中「預付保險費」只包含這筆款項。截至 12/31，<b>已耗用</b>金額為 <b>21,600</b> 元。表中設備均於 <b>7/1</b> 購入並開始使用，殘值 <b>12,000</b> 元、耐用 <b>5 年</b>，採直線法按月提列，本年度尚未計提。",
-base(74000,31000,120000,19000,29000,41000).concat([["預付保險費","?"],["業主資本",,228000]]),{"預付保險費":[54000,"D"]},[["保險費","預付保險費",21600],["折舊","累計折舊",10800]],
-base(74000,31000,120000,19000,29000,41000).concat([["預付保險費",32400],["業主資本",,228000],["保險費",21600],["折舊",10800],["累計折舊",,10800]]),
-["已耗用期間共 6 個月。每月＝21,600 ÷ 6＝3,600。原款＝3,600 × 15＝54,000，原列「預付保險費」借方。","剩餘 32,400，原帳採「以實轉虛」。","[借] 保險費 21,600　[貸] 預付保險費 21,600","折舊＝（120,000－12,000）÷ 5 × 6/12＝10,800。","[借] 折舊 10,800　[貸] 累計折舊 10,800"],308800),{t:"預付保險與設備折舊"}),
-Object.assign(R3B("<b>11/1</b> 一次支付 <b>6 個月</b>的租金支出，從當月起按月等額認列，表中「租金支出」只包含這筆款項。截至 12/31，<b>尚未耗用</b>金額為 <b>32,000</b> 元。用品盤點剩 <b>3,500</b> 元；用品帳上 12,000 元，尚未登錄本期耗用。",
-base(76000,32000,120000,20000,30000,42000).concat([["用品盤存",12000],["租金支出","?"],["業主資本",,236000]]),{"租金支出":[48000,"D"]},[["預付租金","租金支出",32000],["文具用品","用品盤存",8500]],
-base(76000,32000,120000,20000,30000,42000).concat([["用品盤存",3500],["租金支出",16000],["業主資本",,236000],["預付租金",32000],["文具用品",8500]]),
-["尚未耗用期間共 4 個月。每月＝32,000 ÷ 4＝8,000。原款＝8,000 × 6＝48,000，原列「租金支出」借方。","本期應認列 16,000，剩餘 32,000。原帳採「以虛轉實」。","[借] 預付租金 32,000　[貸] 租金支出 32,000","耗用額＝12,000－3,500＝8,500。","[借] 文具用品 8,500　[貸] 用品盤存 8,500"],308000),{t:"預付租金與用品盤點"}),
-Object.assign(R3B("<b>9/1</b> 一次收取 <b>7 個月</b>的服務款，從當月起按月等額認列，表中「服務收入」只包含這筆款項。截至 12/31，<b>已賺得</b>金額為 <b>32,000</b> 元。年底另有薪資 <b>9,600</b> 元已發生，尚未付款或入帳。",
-base(78000,33000,124000,21000,31000,43000).concat([["服務收入","?"],["業主資本",,126000]]),{"服務收入":[56000,"C"]},[["服務收入","預收服務收入",24000],["薪資支出","應付薪資",9600]],
-base(78000,33000,124000,21000,31000,43000).concat([["服務收入",,32000],["業主資本",,126000],["預收服務收入",,24000],["薪資支出",9600],["應付薪資",,9600]]),
-["已賺得期間共 4 個月。每月＝32,000 ÷ 4＝8,000。原款＝8,000 × 7＝56,000，原列「服務收入」貸方。","剩餘 24,000，原帳採「以虛轉實」。","[借] 服務收入 24,000　[貸] 預收服務收入 24,000","把已發生但未支付的金額同時列為費用及應付款。","[借] 薪資支出 9,600　[貸] 應付薪資 9,600"],265600),{t:"預收服務費與期末應計薪資"}),
-Object.assign(R3B("<b>12/1</b> 一次收取 <b>6 個月</b>的租金款，從當月起按月等額認列，表中「預收租金」只包含這筆款項。截至 12/31，<b>尚未賺得</b>金額為 <b>25,000</b> 元。另有已完成的獨立服務 <b>12,500</b> 元尚未收款，也未入帳。",
-base(80000,34000,128000,22000,32000,44000).concat([["預收租金","?"],["業主資本",,158000]]),{"預收租金":[30000,"C"]},[["預收租金","租金收入",5000],["應收帳款","其他服務收入",12500]],
-[["現金",80000],["應收帳款",46500],["設備成本",128000],["水電費",22000],["應付帳款",,32000],["其他服務收入",,56500],["預收租金",,25000],["業主資本",,158000],["租金收入",,5000]],
-["尚未賺得期間共 5 個月。每月＝25,000 ÷ 5＝5,000。原款＝5,000 × 6＝30,000，原列「預收租金」貸方。","本期應認列 5,000，剩餘 25,000。原帳採「以實轉虛」。","[借] 預收租金 5,000　[貸] 租金收入 5,000","服務已完成，同時增加應收帳款與收入。","[借] 應收帳款 12,500　[貸] 其他服務收入 12,500"],276500),{t:"預收租金與未入帳服務收入"}),
-{t:"空白 401 填表（南禾）",tax:true,stem:"<b>南禾商號 5～6 月期</b>採一般稅額計算。稅率 5%，退折憑證均合規。其餘申報項目為零，題設無退稅事由。<br>1. 對營業人銷售 380,000（未稅）。對消費者銷售 147,000（<b>含稅</b>）。<br>2. 本期營業人客戶退貨 20,000（未稅）。<br>3. 可扣抵進貨及費用 250,000（未稅），尚未扣除進貨退出 12,000（未稅）。<br>4. 可全額扣抵固定資產 52,000（未稅）。上期累積留抵 1,800。",
-s:[["對營業人銷售",380000,19000],["對消費者銷售",140000,7000],["減：銷貨退回",20000,1000],["應稅銷售合計",500000,25000]],
-p:[["可扣抵進貨及費用",250000,12500],["減：進貨退出",12000,600],["進貨及費用淨額",238000,11900],["可扣抵固定資產",52000,2600]],
-c:[["銷項稅額合計",25000],["得扣抵進項稅額合計",14500],["上期累積留抵稅額",1800],["本期應實繳稅額",8700],["本期申報留抵稅額",0],["本期應退稅額",0],["本期累積留抵稅額",0]],
-sol:["含稅銷售 147,000 ÷ 1.05＝140,000。銷項以兩種銷售加總後扣退回計算。","進項＝11,900＋2,600＝14,500。","銷項 25,000－進項 14,500－上期留抵 1,800＝8,700。本期應繳 8,700，留抵為 0。"]},
-{t:"空白 401 填表（北禾）",tax:true,stem:"<b>北禾商號 7～8 月期</b>採一般稅額計算。稅率 5%，退折憑證均合規。其餘申報項目為零，題設無退稅事由。<br>1. 對營業人銷售 220,000（未稅）。對消費者銷售 84,000（<b>含稅</b>）。<br>2. 本期營業人客戶退貨 16,000（未稅）。<br>3. 可扣抵進貨及費用 268,000（未稅），尚未扣除進貨退出 10,000（未稅）。<br>4. 可全額扣抵固定資產 0（未稅）。上期累積留抵 5,400。",
-s:[["對營業人銷售",220000,11000],["對消費者銷售",80000,4000],["減：銷貨退回",16000,800],["應稅銷售合計",284000,14200]],
-p:[["可扣抵進貨及費用",268000,13400],["減：進貨退出",10000,500],["進貨及費用淨額",258000,12900],["可扣抵固定資產",0,0]],
-c:[["銷項稅額合計",14200],["得扣抵進項稅額合計",12900],["上期累積留抵稅額",5400],["本期應實繳稅額",0],["本期申報留抵稅額",4100],["本期應退稅額",0],["本期累積留抵稅額",4100]],
-sol:["含稅銷售 84,000 ÷ 1.05＝80,000。","銷項 14,200－進項 12,900－上期留抵 5,400＝－4,100。","本期應繳 0；無退稅事由，申報留抵與累積留抵皆為 4,100。"]}
-];
-function f(n){return Number(n).toLocaleString("en-US")}
-const ROUNDS=[{name:"第 2 回",qs:R2},{name:"第 3 回",qs:R3}];
-const KEY="ab14901-v1";
-let st={r:0,q:0,res:{}};
-try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-const $=s=>document.querySelector(s);
-const num=v=>{const x=String(v).replace(/[,，\s]/g,"");return x===""?null:Number(x)};
-const id=(...a)=>a.join("_");
-const qid=()=>st.r+"-"+st.q;
-
-function drawNav(){
-  $("#tabs").innerHTML=ROUNDS.map((r,i)=>`<button class="tab" role="tab" aria-selected="${i===st.r}" data-r="${i}">${r.name}・${r.qs.length} 題</button>`).join("");
-  const qs=ROUNDS[st.r].qs;
-  const done=qs.filter((_,i)=>st.res[st.r+"-"+i]==="ok").length;
-  $("#chips").innerHTML=qs.map((q,i)=>{const s=st.res[st.r+"-"+i];return `<button class="chip ${s==="ok"?"done":s==="bad"?"part":""}" aria-current="${i===st.q}" data-q="${i}" title="${q.t}">${i+1}</button>`}).join("")+`<span class="score">全對 ${done} / ${qs.length}</span>`;
-}
-
-function accts(q){const s=new Set();q.pre.forEach(r=>s.add(r[0]));q.post.forEach(r=>s.add(r[0]));return [...s]}
-
-function tbQ(q){
-  const pre=q.pre.map(r=>{
-    const [a,d,c]=r;
-    if(d==="?")return `<tr><td>${a}</td><td colspan="2" style="text-align:right"><input class="amt" id="${id("u",a)}" inputmode="numeric" placeholder="金額"> <select id="${id("ud",a)}"><option value="">借/貸</option><option value="D">借方</option><option value="C">貸方</option></select></td></tr>`;
-    return `<tr><td>${a}</td><td class="num">${d!=null?f(d):""}</td><td class="num">${c!=null?f(c):""}</td></tr>`}).join("");
-  const opts=`<option value="">選科目</option>`+accts(q).map(a=>`<option>${a}</option>`).join("");
-  const ents=q.je.map((_,i)=>`<div class="ent"><span>借</span><select id="${id("jd",i)}">${opts}</select><span>貸</span><select id="${id("jc",i)}">${opts}</select><input class="amt" id="${id("ja",i)}" inputmode="numeric" placeholder="金額"></div>`).join("");
-  const post=q.post.map(r=>`<tr><td>${r[0]}</td><td><input class="amt" id="${id("pd",r[0])}" inputmode="numeric"></td><td><input class="amt" id="${id("pc",r[0])}" inputmode="numeric"></td></tr>`).join("");
-  const extra=q.extra?`<div class="extra">`+q.extra.map(e=>`<label>${e[0]} <input class="amt" id="${id("x",e[0])}" inputmode="numeric"></label>`).join("")+`</div>`:"";
-  return `<div class="grid">
-  <div class="panel"><h3>① 題幹與調整前試算表</h3><p class="stem">${q.stem}</p>
-   <div class="scroll"><table><thead><tr><th>會計科目</th><th>借方</th><th>貸方</th></tr></thead><tbody>${pre}</tbody></table></div>
-   <p class="note">先反推「待求」的金額與借貸方向。</p>
-   <h3 style="margin-top:18px">② 調整分錄（共 ${q.je.length} 筆，順序不拘）</h3>${ents}${extra}</div>
-  <div class="panel"><h3>③ 調整後餘額式試算表</h3>
-   <div class="scroll"><table><thead><tr><th>會計科目</th><th>借方</th><th>貸方</th></tr></thead><tbody>${post}</tbody>
-   <tfoot><tr><td>合計</td><td id="sumd">0</td><td id="sumc">0</td></tr></tfoot></table></div>
-   <p class="note">合計會即時加總，借貸相等才算平衡。</p></div></div>`;
-}
-
-function taxQ(q){
-  const rows=(arr,k)=>arr.map((r,i)=>`<tr><td>${r[0]}</td><td><input class="amt" id="${id(k,"a",i)}" inputmode="numeric"></td><td><input class="amt" id="${id(k,"t",i)}" inputmode="numeric"></td></tr>`).join("");
-  return `<div class="grid">
-  <div class="panel"><h3>題幹</h3><p class="stem">${q.stem}</p>
-   <h3 style="margin-top:18px">稅額計算</h3><div class="scroll"><table><thead><tr><th>項目</th><th>稅額</th></tr></thead><tbody>${q.c.map((r,i)=>`<tr><td>${r[0]}</td><td><input class="amt" id="${id("c",i)}" inputmode="numeric"></td></tr>`).join("")}</tbody></table></div></div>
-  <div class="panel"><h3>401 銷項</h3><div class="scroll"><table><thead><tr><th>項目</th><th>未稅金額</th><th>稅額</th></tr></thead><tbody>${rows(q.s,"s")}</tbody></table></div>
-   <h3 style="margin-top:18px">401 可扣抵進項</h3><div class="scroll"><table><thead><tr><th>項目</th><th>未稅金額</th><th>稅額</th></tr></thead><tbody>${rows(q.p,"p")}</tbody></table></div>
-   <p class="note">金額為零時填 0。</p></div></div>`;
-}
-
-function draw(){
-  const q=ROUNDS[st.r].qs[st.q];
-  const kind=q.tax?"401 填表":"試算表與期末調整";
-  $("#q").innerHTML=`<div class="qhead"><h2>第 ${st.q+1} 大題｜${q.t}</h2><span class="tag">${ROUNDS[st.r].name}・${kind}</span></div>
-  ${q.tax?taxQ(q):tbQ(q)}
-  <div class="acts"><button class="btn" id="chk">批改</button><button class="btn ghost" id="show">看詳解</button><button class="btn ghost" id="fill">填入答案</button><button class="btn warn" id="clr">清空重做</button><button class="btn ghost" id="next">下一題 →</button></div>
-  <div class="res" id="res"></div>
-  <div class="sol" id="sol">${q.sol.map(s=>s.startsWith("[借]")?`<p class="je">${s}</p>`:`<p>${s}</p>`).join("")}</div>`;
-  drawNav();
-  restore();
-  sums();
-}
-
-function inputs(){return [...$("#q").querySelectorAll("input,select")]}
-function restore(){const d=st.draft?.[qid()];if(!d)return;inputs().forEach(el=>{if(d[el.id]!=null)el.value=d[el.id]})}
-function keep(){st.draft=st.draft||{};const d={};inputs().forEach(el=>{if(el.value)d[el.id]=el.value});st.draft[qid()]=d;save()}
-function sums(){
-  const q=ROUNDS[st.r].qs[st.q];if(q.tax)return;
-  let d=0,c=0;q.post.forEach(r=>{d+=num($("#"+id("pd",r[0])).value)||0;c+=num($("#"+id("pc",r[0])).value)||0});
-  $("#sumd").textContent=f(d);$("#sumc").textContent=f(c);
-  const bal=d>0&&d===c;$("#sumd").style.color=$("#sumc").style.color=bal?"var(--ok)":"";
-}
-function mark(el,ok){el.classList.remove("ok","bad");el.classList.add(ok?"ok":"bad");return ok}
-function chk(el,want){return mark(el,num(el.value)===want)}
-
-function grade(){
-  const q=ROUNDS[st.r].qs[st.q];let tot=0,good=0;
-  const t=ok=>{tot++;if(ok)good++};
-  if(q.tax){
-    q.s.forEach((r,i)=>{t(chk($("#"+id("s","a",i)),r[1]));t(chk($("#"+id("s","t",i)),r[2]))});
-    q.p.forEach((r,i)=>{t(chk($("#"+id("p","a",i)),r[1]));t(chk($("#"+id("p","t",i)),r[2]))});
-    q.c.forEach((r,i)=>t(chk($("#"+id("c",i)),r[1])));
-  }else{
-    for(const a in q.unk){const [v,dc]=q.unk[a];t(chk($("#"+id("u",a)),v));t(mark($("#"+id("ud",a)),$("#"+id("ud",a)).value===dc))}
-    const pool=q.je.map(e=>e.join("|"));
-    q.je.forEach((_,i)=>{
-      const dEl=$("#"+id("jd",i)),cEl=$("#"+id("jc",i)),aEl=$("#"+id("ja",i));
-      const key=[dEl.value,cEl.value,num(aEl.value)].join("|");
-      const k=pool.indexOf(key);
-      if(k>=0){pool.splice(k,1);[dEl,cEl,aEl].forEach(e=>mark(e,true));t(true)}
-      else{[dEl,cEl,aEl].forEach(e=>mark(e,false));t(false)}
-    });
-    q.post.forEach(r=>{
-      const dEl=$("#"+id("pd",r[0])),cEl=$("#"+id("pc",r[0]));
-      const okD=(num(dEl.value)||0)===(r[1]||0),okC=(num(cEl.value)||0)===(r[2]||0);
-      [[dEl,okD,r[1]],[cEl,okC,r[2]]].forEach(([el,ok,w])=>{if(ok&&!w&&!el.value)el.classList.remove("ok","bad");else mark(el,ok)});t(okD&&okC);
-    });
-    (q.extra||[]).forEach(e=>t(chk($("#"+id("x",e[0])),e[1])));
-  }
-  const all=good===tot;
-  st.res[qid()]=all?"ok":"bad";save();drawNav();
-  const r=$("#res");r.className="res show "+(all?"good":"meh");
-  r.innerHTML=all?`<span class="stamp">全對</span>每一格都正確，可以進下一題。`:`<span class="stamp">${good}/${tot}</span>紅色格子還要再算一次。分錄只要借貸科目與金額都對就算對，順序不拘。`;
-}
-
-function fillAns(){
-  const q=ROUNDS[st.r].qs[st.q];const set=(s,v)=>{const el=$("#"+s);if(el)el.value=v};
-  if(q.tax){q.s.forEach((r,i)=>{set(id("s","a",i),f(r[1]));set(id("s","t",i),f(r[2]))});q.p.forEach((r,i)=>{set(id("p","a",i),f(r[1]));set(id("p","t",i),f(r[2]))});q.c.forEach((r,i)=>set(id("c",i),f(r[1])))}
-  else{for(const a in q.unk){set(id("u",a),f(q.unk[a][0]));set(id("ud",a),q.unk[a][1])}
-    q.je.forEach((e,i)=>{set(id("jd",i),e[0]);set(id("jc",i),e[1]);set(id("ja",i),f(e[2]))});
-    q.post.forEach(r=>{set(id("pd",r[0]),r[1]!=null?f(r[1]):"");set(id("pc",r[0]),r[2]!=null?f(r[2]):"")});
-    (q.extra||[]).forEach(e=>set(id("x",e[0]),f(e[1])))}
-  inputs().forEach(el=>el.classList.remove("ok","bad"));keep();sums();$("#sol").classList.add("show");
-}
-
-document.addEventListener("click",e=>{
-  const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.r!=null){st.r=+b.dataset.r;st.q=0;save();draw();return}
-  if(b.dataset.q!=null){st.q=+b.dataset.q;save();draw();return}
-  if(b.id==="chk")grade();
-  if(b.id==="show")$("#sol").classList.toggle("show");
-  if(b.id==="fill")fillAns();
-  if(b.id==="clr"){inputs().forEach(el=>{el.value="";el.classList.remove("ok","bad")});delete st.res[qid()];if(st.draft)delete st.draft[qid()];save();sums();drawNav();$("#res").className="res";$("#sol").classList.remove("show")}
-  if(b.id==="next"){const n=ROUNDS[st.r].qs.length;if(st.q<n-1)st.q++;else if(st.r<ROUNDS.length-1){st.r++;st.q=0}else{st.r=0;st.q=0}save();draw();scrollTo({top:0,behavior:"smooth"})}
-});
-document.addEventListener("input",e=>{if(e.target.closest("#q")){e.target.classList.remove("ok","bad");keep();sums()}});
-document.addEventListener("change",e=>{if(e.target.closest("#q"))keep()});
-document.addEventListener("blur",e=>{const el=e.target;if(el.classList&&el.classList.contains("amt")){const v=num(el.value);if(v!=null&&!isNaN(v))el.value=f(v)}},true);
-if(!ROUNDS[st.r]||!ROUNDS[st.r].qs[st.q]){st.r=0;st.q=0}
-draw();
-}
-</script>
+<footer>題目與詳解取自兩份 14901 橫式雙欄模擬卷；隨機題與快問快答由程式依相同題型產生。作答進度只存在這台裝置的瀏覽器。</footer>
+<div id="print"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
