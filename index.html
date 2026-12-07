@@ -114,6 +114,7 @@ details ol{margin:8px 0 0;padding-left:1.4em}
 .arrows{display:flex;gap:6px}
 .arrows .btn{font-size:22px;line-height:1;width:44px;padding:0}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.grid.jbk{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .panel{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px}
 .panel h3{font-size:17px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--red)}
@@ -138,6 +139,24 @@ input.amt{width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
 .jd{margin:0 0 8px;line-height:1.6}.jd small{color:var(--mut);margin-left:6px;white-space:nowrap}
 .ent.jl{grid-template-columns:minmax(0,1fr) 76px 120px}
 @media(max-width:520px){.ent.jl{grid-template-columns:minmax(0,1fr) 70px}.ent.jl input.amt{grid-column:1/-1}}
+.book{border:1.5px solid var(--ink)}.book th,.book td{border:1px solid var(--line)}.book thead th{background:var(--bg);text-align:center}
+.book .bt{font:700 17px "Noto Serif TC",serif;letter-spacing:2px;border-bottom:2px double var(--red)}.book .bt small{display:block;font:400 13px "Noto Sans TC",sans-serif;color:var(--mut);letter-spacing:0}
+.book td.dt{text-align:center;vertical-align:top;color:var(--mut);width:48px}.book td.ac{text-align:left;min-width:132px}.book td.ac select{width:100%}
+.book tr.memo td{text-align:left;white-space:normal;font-size:13px;color:var(--mut);padding:4px 8px 8px 22px;border-bottom:1.5px solid var(--ink)}
+.book input.amt{width:100%;min-width:84px}
+.tacc{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--ink);margin-top:6px;position:relative}
+.tacc .tt{grid-column:1/-1;text-align:center;font:700 16px "Noto Serif TC",serif;letter-spacing:6px;padding:2px 0 6px;border-bottom:2px solid var(--ink);margin-top:-2px}
+.tacc .tl{border-right:2px solid var(--ink);padding:8px 10px 8px 0}.tacc .tr{padding:8px 0 8px 10px}
+.tacc p,.tacc label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;font-size:14px}.tacc label span{color:var(--mut)}
+.tacc input.amt{width:110px}.tacc .tb{grid-column:1/2;border-top:1px solid var(--line);padding:8px 10px 0 0;border-right:2px solid var(--ink);margin:0}
+.f401 .form{border:1.5px solid var(--ink);border-radius:4px}
+.fh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;border-bottom:2px double var(--red);padding-bottom:8px;margin-bottom:10px}
+.fh b{font:700 17px "Noto Serif TC",serif}.fh span{font-size:13px;color:var(--mut)}
+.fm{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:10px}.fm b{color:var(--ink);margin-left:6px}.fm .ub{letter-spacing:1px;font-weight:400}
+.ft{margin-bottom:12px;border:1.5px solid var(--ink)}.ft th,.ft td{border:1px solid var(--line)}.ft thead th{background:var(--bg);text-align:center}
+.ft td:first-child,.ft td:nth-child(2){white-space:normal;text-align:left}.ft td small{display:block;font-size:12px;color:var(--mut)}
+.ft .vh{width:30px;line-height:1.3;vertical-align:middle;text-align:center;font-weight:700;background:var(--bg)}.ft tr.sum td{font-weight:700;border-top:1.5px solid var(--ink)}
+.ft td.cd{text-align:center;font-variant-numeric:tabular-nums;color:var(--blue);font-weight:700;width:52px}.ft input.amt{width:100%;min-width:88px}
 .scope{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:14px}.scope td:first-child{width:92px}.scope td{white-space:normal;text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}.scope td:first-child{white-space:nowrap;font-weight:600}
 .lv{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;white-space:nowrap}.lv.y{background:#e3f4ea;color:#17683a}.lv.p{background:#fff3d6;color:#8a5a00}
 
