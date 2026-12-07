@@ -512,7 +512,7 @@ function drawHome(){
    </div>
    <div class="card"><h2>錯題本</h2><p class="kpi">${st.wb.length}<small> 題待複習</small></p><p class="note">沒全對的題目自動收進來，答到全對自動移出。</p><button class="btn ${st.wb.length?"":"ghost"}" data-tab="wb">${st.wb.length?"開始複習":"查看錯題本"}</button></div>
    <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button></div>
-   <div class="card"><h2>學科測驗</h2><p class="kpi">${(()=>{const h=(st.xk&&st.xk.hist)||[];return h.length?h[h.length-1].score+"<small> 分・最近一次</small>":XKQ.length+"<small> 題題庫</small>"})()}</p><p class="note">單選與複選題，9 個單元分開練，也能考 80 題模擬測驗；另有觀念快問快答。</p><button class="btn ghost" data-tab="xk">進入學科</button></div>
+   <div class="card"><h2>學科測驗</h2><p class="kpi">${(()=>{const h=(st.xk&&st.xk.hist)||[];return h.length?h[h.length-1].score+"<small> 分・最近一次</small>":XKQ.length+"<small> 題題庫</small>"})()}</p><p class="note">歷屆官方試題附答案，依工作項目分開練、整卷計時重考，也有 80 題模擬測驗。</p><button class="btn ghost" data-tab="xk">進入學科</button></div>
   </div>
   ${weakHtml()}
   <h2 class="sec">四種調整的判斷口訣</h2>
@@ -647,53 +647,65 @@ function drawReport(){const e=st.exam,qs=examQs();
   ${e.src==="rnd"?`<p class="note">試卷代碼 ${e.seed}：把這份考卷分享給同學，大家寫同一份題目再比分數。</p>`:""}<div class="acts"><button class="btn" id="exagain">再考一次</button>${e.src==="rnd"?`<button class="btn ghost" id="exshare">分享這份考卷</button>`:""}<button class="btn ghost" data-tab="wb">去錯題本練習</button></div></div>`}
 
 /* ---------- 學科測驗 ---------- */
-const XKQ=(window.XK||[]).map(([c,t,q,o,a,e])=>({c,t,q,o,a:a.split("").map(x=>+x-1),e}));
-(()=>{const seq={};XKQ.forEach(x=>{seq[x.c]=(seq[x.c]||0)+1;x.id=x.c+"-"+seq[x.c]})})();
+const XKT={g1:"會計基本概念",g2:"平時會計處理程序",g3:"期末會計處理程序",g4:"會計資訊系統概念",g5:"相關法令之規定",g6:"共同科目（職安・倫理・環保・節能）"};
+const K2G={k1:"g1",k2:"g1",k3:"g2",k4:"g2",k5:"g3",k6:"g3",k7:"g5",k8:"g5",k9:"g6"};
+const XKQ=[];
+(()=>{const seq={};(window.XK||[]).forEach(([c,t,q,o,a,e])=>{seq[c]=(seq[c]||0)+1;XKQ.push({id:c+"-"+seq[c],c:K2G[c],t,q,o,a:a.split("").map(x=>+x-1),e,own:1})});
+  (window.XKP||[]).forEach(x=>XKQ.push({id:`p${x.p}-${x.n}`,c:x.u,t:"s",q:x.q,o:x.o,a:[x.a],e:"",p:x.p,n:x.n}))})();
 const XKI=Object.fromEntries(XKQ.map(x=>[x.id,x]));
-const XKT=window.XK_T||{};
-function xkState(){if(!st.xk)st.xk={res:{},wrong:[],hist:[]};return st.xk}
+const XKPN=window.XKP_PAPERS||{};
+const xkSrc=q=>q.own?"自編":`${q.p} 年第 ${q.n} 題`;
+const xkPool=c=>XKQ.filter(x=>(!c||x.c===c)&&(st.xksrc==="past"?!x.own:st.xksrc==="own"?x.own:1));
+function xkState(){if(!st.xk)st.xk={res:{},wrong:[],hist:[]};if(!st.xksrc)st.xksrc="all";return st.xk}
 function xkStart(mode,c){
-  const S=xkState(),seed=1+Math.floor(Math.random()*1e9),R=rng(seed),{shuf}=tools(R);let ids;
-  if(mode==="exam"){const pick=(t,cm,n)=>shuf(XKQ.filter(x=>x.t===t&&(cm?x.c==="k9":x.c!=="k9"))).slice(0,n).map(x=>x.id);
-    const s=shuf(pick("s",0,54).concat(pick("s",1,6))),m=shuf(pick("m",0,18).concat(pick("m",1,2)));ids=s.concat(m)}
+  const S=xkState(),seed=1+Math.floor(Math.random()*1e9),R=rng(seed),{shuf}=tools(R);let ids,keep=false;
+  if(mode==="exam"){const sg=XKQ.filter(x=>x.t==="s");ids=shuf(shuf(sg.filter(x=>x.c==="g6")).slice(0,8).concat(shuf(sg.filter(x=>x.c!=="g6")).slice(0,72)).map(x=>x.id))}
+  else if(mode==="paper"){ids=XKQ.filter(x=>x.p===c).sort((a,b)=>a.n-b.n).map(x=>x.id);keep=true}
   else if(mode==="wrong")ids=shuf(S.wrong.filter(id=>XKI[id]));
-  else ids=shuf(XKQ.filter(x=>x.c===c).map(x=>x.id));
-  const ord={};ids.forEach(id=>ord[id]=shuf([0,1,2,3]));
-  st.xr={mode,c,ids,ord,i:0,sel:{},shown:{},start:Date.now(),mins:mode==="exam"?100:0,done:false};save();draw();scrollTo(0,0)}
+  else ids=shuf(xkPool(c).map(x=>x.id));
+  const ord={};ids.forEach(id=>ord[id]=keep?[0,1,2,3]:shuf([0,1,2,3]));
+  const timed=mode==="exam"||mode==="paper";
+  st.xr={mode,c,ids,ord,i:0,sel:{},shown:{},start:Date.now(),mins:timed?100:0,done:false};save();draw();scrollTo(0,0)}
 const xkOk=(q,sel)=>sel&&sel.length===q.a.length&&q.a.every(x=>sel.includes(x));
 function xkMark(id,ok){const S=xkState();S.res[id]=ok?1:0;if(ok)S.wrong=S.wrong.filter(x=>x!==id);else if(!S.wrong.includes(id))S.wrong.push(id)}
+const xkTimed=r=>r.mode==="exam"||r.mode==="paper";
 function drawXK(){
   const S=xkState(),r=st.xr;
-  if(r&&r.mode==="exam"&&r.done)return xkReport();
+  if(r&&xkTimed(r)&&r.done)return xkReport();
   if(r)return xkRun();
-  const n=c=>XKQ.filter(x=>x.c===c).length,ok=c=>XKQ.filter(x=>x.c===c&&S.res[x.id]===1).length;
-  const h=S.hist||[],last=h[h.length-1],best=h.reduce((a,x)=>Math.max(a,x.score),0);
+  const pool=xkPool(),n=c=>pool.filter(x=>x.c===c).length,ok=c=>pool.filter(x=>x.c===c&&S.res[x.id]===1).length;
+  const h=S.hist||[],last=h[h.length-1],best=h.reduce((a,x)=>Math.max(a,x.score),0),np=XKQ.filter(x=>!x.own).length,no=XKQ.length-np;
+  const papers=Object.keys(XKPN).sort().reverse();
   $("#q").innerHTML=`<section class="home xk">
-  <div class="hello"><h1>學科測驗</h1><p>自編題庫 ${XKQ.length} 題（單選 ${XKQ.filter(x=>x.t==="s").length}、複選 ${XKQ.filter(x=>x.t==="m").length}），依學科範圍分 9 個單元，含共同科目。</p></div>
-  <div class="card prog"><h2>分單元練習</h2><p class="note" style="margin-top:-4px">每題作答後立即顯示解說。進度為答對題數。</p>
-   ${Object.keys(XKT).map(c=>`<button class="prow" data-xk="${c}"><span class="pn"><b>${XKT[c]}</b><small>${n(c)} 題</small></span><span class="pb"><i style="width:${ok(c)/n(c)*100}%"></i></span><span class="pc">${ok(c)}/${n(c)}</span></button>`).join("")}</div>
+  <div class="hello"><h1>學科測驗</h1><p>歷屆官方試題 ${np} 題（附官方答案），加上自編補充題 ${no} 題。正式學科為單選 80 題、每題 1.25 分、100 分鐘，60 分及格。</p></div>
+  <div class="card prog"><h2>依工作項目練習</h2>
+   <div class="seg xsrc" role="tablist">${[["all","全部"],["past","歷屆試題"],["own","自編補充"]].map(([k,t])=>`<button role="tab" aria-selected="${st.xksrc===k}" data-xsrc="${k}">${t}</button>`).join("")}</div>
+   <p class="note">每題作答後立即顯示答案。進度為答對題數。</p>
+   ${Object.keys(XKT).map(c=>n(c)?`<button class="prow" data-xk="${c}"><span class="pn"><b>${XKT[c]}</b><small>${n(c)} 題</small></span><span class="pb"><i style="width:${ok(c)/n(c)*100}%"></i></span><span class="pc">${ok(c)}/${n(c)}</span></button>`:"").join("")}</div>
+  <div class="card prog"><h2>歷屆試卷</h2><p class="note">依原卷題序與選項順序作答，計時 100 分鐘，交卷後計分。</p>
+   ${papers.map(p=>{const qs=XKQ.filter(x=>x.p===p),k=qs.filter(x=>S.res[x.id]===1).length;return`<button class="prow" data-xpaper="${p}"><span class="pn"><b>${XKPN[p]}</b><small>${qs.length} 題${qs.length<80?"（看圖題已略過）":""}</small></span><span class="pb"><i style="width:${k/qs.length*100}%"></i></span><span class="pc">${k}/${qs.length}</span></button>`}).join("")}</div>
   <div class="cards">
-   <div class="card"><h2>學科模擬測驗</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">單選 60 題每題 1 分、複選 20 題每題 2 分（全對才給分），100 分鐘。${h.length?`共考 ${h.length} 次，最高 ${best} 分。`:""}</p><button class="btn" id="xkexam">開始測驗</button></div>
+   <div class="card"><h2>學科模擬測驗</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">從題庫隨機抽 80 題單選（共同科目 8 題），每題 1.25 分，100 分鐘。${h.length?`共考 ${h.length} 次，最高 ${best} 分。`:""}</p><button class="btn" id="xkexam">開始測驗</button></div>
    <div class="card"><h2>學科錯題</h2><p class="kpi">${S.wrong.length}<small> 題待複習</small></p><p class="note">答錯的題目自動收進來，答對後移出。</p><button class="btn ${S.wrong.length?"":"ghost"}" id="xkwrong" ${S.wrong.length?"":"disabled"}>複習錯題</button></div>
    <div class="card"><h2>觀念快問快答</h2><p class="kpi">${st.qzlast!=null?st.qzlast+"/10<small> 上一組</small>":"未答<small> 每組 10 題</small>"}</p><p class="note">隨機產生的計算與判斷題，每組 10 題。</p><button class="btn ghost" id="xkquiz">來一組</button></div>
   </div>
-  <p class="foot">題目為本站依學科範圍自行編寫，不是官方題庫。正式題庫請以勞動部技能檢定中心公告為準。</p></section>`;
+  <p class="foot">歷屆試題取自公開的技術士技能檢定學科測試試卷（110 年度、107 年度），答案為試卷所附官方答案；107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。自編補充題由本站依學科範圍編寫。</p></section>`;
 }
 function xkRun(){
   const r=st.xr,id=r.ids[r.i],q=XKI[id];
   if(!q){st.xr=null;save();return drawXK()}
-  const ex=r.mode==="exam",sel=r.sel[id]||[],shown=!ex&&r.shown[id],ord=r.ord[id],multi=q.t==="m";
+  const ex=xkTimed(r),sel=r.sel[id]||[],shown=!ex&&r.shown[id],ord=r.ord[id],multi=q.t==="m";
   const right=r.ids.filter(x=>r.shown[x]&&xkOk(XKI[x],r.sel[x])).length;
-  const title=ex?"學科模擬測驗":r.mode==="wrong"?"學科錯題":XKT[r.c];
+  const title=r.mode==="exam"?"學科模擬測驗":r.mode==="paper"?XKPN[r.c]:r.mode==="wrong"?"學科錯題":XKT[r.c];
   const done=r.ids.filter(x=>(r.sel[x]||[]).length).length;
   $("#q").innerHTML=`<div class="quiz xkrun">
    ${ex?`<div class="exbar"><span class="clock" id="clock"></span><span class="exn">已作答 ${done}/${r.ids.length}</span><span class="exsub"><button class="btn sm" id="xksubmit">交卷</button></span></div>`:`<div class="qzbar"><span>${title}・第 ${r.i+1} / ${r.ids.length} 題</span><span>答對 ${right}</span></div>`}
    <div class="meter"><i style="width:${(r.i+1)/r.ids.length*100}%"></i></div>
-   <p class="xktag"><span class="tag">${multi?"複選題":"單選題"}</span><span class="note">${XKT[q.c]}${ex?`・第 ${r.i+1} 題`:""}</span></p>
+   <p class="xktag"><span class="tag">${multi?"複選題":"單選題"}</span><span class="note">${XKT[q.c]}・${r.mode==="paper"?`第 ${q.n} 題`:xkSrc(q)}</span></p>
    <h2 class="qzq">${q.q}</h2>
-   ${multi&&!shown?`<p class="note" style="margin-top:-6px">複選題：選出所有正確的選項${ex?"":"，再按「確定」"}。</p>`:""}
+   ${multi&&!shown?`<p class="note" style="margin-top:-6px">複選題：選出所有正確的選項，再按「確定」。</p>`:""}
    <div class="opts">${ord.map((k,j)=>{const on=sel.includes(k),cls=shown?(q.a.includes(k)?"right":on?"wrong":""):on?"on":"";return`<button class="opt-b ${cls}" data-xo="${k}" ${shown?"disabled":""} aria-pressed="${on}"><b>${"ABCD"[j]}</b>${q.o[k]}</button>`}).join("")}</div>
-   ${shown?`<div class="res show ${xkOk(q,sel)?"good":"meh"}"><span>${xkOk(q,sel)?"答對了。":`答錯了，正確答案是 ${ord.map((k,j)=>q.a.includes(k)?"ABCD"[j]:"").join("")}。`}${q.e}</span></div>`:""}
+   ${shown?`<div class="res show ${xkOk(q,sel)?"good":"meh"}"><span>${xkOk(q,sel)?"答對了。":`答錯了，正確答案是 ${ord.map((k,j)=>q.a.includes(k)?"ABCD"[j]:"").join("")}。`}${q.e||(q.own?"":`（${q.p} 年度官方答案）`)}</span></div>`:""}
    <div class="acts">${!ex&&!shown&&multi?`<button class="btn" id="xkok" ${sel.length?"":"disabled"}>確定</button>`:""}
     <button class="btn ghost" id="xkprev" ${r.i?"":"disabled"}>← 上一題</button>
     ${r.i<r.ids.length-1?`<button class="btn ${shown||ex?"":"ghost"}" id="xknext">下一題 →</button>`:ex?`<button class="btn" id="xksubmit2">交卷</button>`:`<button class="btn" id="xkend">完成</button>`}
@@ -704,18 +716,18 @@ function xkRun(){
 }
 function xkTick(){const r=st.xr,c=byId("clock");if(!r||r.done||!c)return;const left=Math.round((r.start+r.mins*60000-Date.now())/1000);
   if(left<=0){clearInterval(timer);xkSubmit();return}c.textContent=`剩 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;c.classList.toggle("late",left<300)}
-function xkSubmit(){const r=st.xr,S=xkState();let sc=0,ns=0,nm=0;
-  r.ids.forEach(id=>{const q=XKI[id],ok=xkOk(q,r.sel[id]);if(ok){sc+=q.t==="m"?2:1;q.t==="m"?nm++:ns++}xkMark(id,ok)});
-  r.done=true;r.end=Date.now();r.score=sc;r.ns=ns;r.nm=nm;const dt=new Date();
-  S.hist=(S.hist||[]).concat({d:`${dt.getMonth()+1}/${dt.getDate()}`,score:sc}).slice(-30);save();draw();scrollTo(0,0)}
+function xkSubmit(){const r=st.xr,S=xkState();let k=0;
+  r.ids.forEach(id=>{const ok=xkOk(XKI[id],r.sel[id]);if(ok)k++;xkMark(id,ok)});
+  r.done=true;r.end=Date.now();r.right=k;r.score=Math.round(k*1.25*100)/100;const dt=new Date();
+  S.hist=(S.hist||[]).concat({d:`${dt.getMonth()+1}/${dt.getDate()}`,score:r.score,src:r.mode==="paper"?r.c:"rnd"}).slice(-30);save();draw();scrollTo(0,0)}
 function xkReport(){const r=st.xr,bad=r.ids.filter(id=>!xkOk(XKI[id],r.sel[id])),used=Math.round((r.end-r.start)/60000);
   const by={};r.ids.forEach(id=>{const q=XKI[id];by[q.c]=by[q.c]||{n:0,ok:0};by[q.c].n++;if(xkOk(q,r.sel[id]))by[q.c].ok++});
-  $("#q").innerHTML=`<div class="report"><div class="big"><span class="stamp ${r.score>=60?"pass":"fail"}">${r.score}</span><div><h2>${r.score>=60?"及格":"未達 60 分"}</h2><p>單選答對 ${r.ns}/60・複選答對 ${r.nm}/20・用時 ${used} 分鐘<br>答錯的題目已收進學科錯題。</p></div></div>
-  <div class="scroll"><table class="rep"><thead><tr><th>單元</th><th>答對</th></tr></thead><tbody>${Object.keys(XKT).filter(c=>by[c]).map(c=>`<tr><td>${XKT[c]}</td><td class="${by[c].ok/by[c].n>=.6?"g":"b"}">${by[c].ok} / ${by[c].n}</td></tr>`).join("")}</tbody></table></div>
-  <h2 class="sec">錯題解說（${bad.length} 題）</h2>
+  $("#q").innerHTML=`<div class="report"><div class="big"><span class="stamp ${r.score>=60?"pass":"fail"}">${r.score}</span><div><h2>${r.score>=60?"及格":"未達 60 分"}</h2><p>${r.mode==="paper"?XKPN[r.c]:"學科模擬測驗"}・答對 ${r.right}/${r.ids.length}（每題 1.25 分）・用時 ${used} 分鐘<br>答錯的題目已收進學科錯題。</p></div></div>
+  <div class="scroll"><table class="rep"><thead><tr><th>工作項目</th><th>答對</th></tr></thead><tbody>${Object.keys(XKT).filter(c=>by[c]).map(c=>`<tr><td>${XKT[c]}</td><td class="${by[c].ok/by[c].n>=.6?"g":"b"}">${by[c].ok} / ${by[c].n}</td></tr>`).join("")}</tbody></table></div>
+  <h2 class="sec">錯題檢討（${bad.length} 題）</h2>
   <div class="xkrev">${bad.map(id=>{const q=XKI[id],o=r.ord[id],s=r.sel[id]||[];const L=a=>o.map((k,j)=>a.includes(k)?"ABCD"[j]:"").join("")||"未答";
-    return`<div class="xkr"><p class="xq"><span class="tag">${q.t==="m"?"複選":"單選"}</span> ${r.ids.indexOf(id)+1}. ${q.q}</p><ol type="A">${o.map(k=>`<li class="${q.a.includes(k)?"ok":s.includes(k)?"no":""}">${q.o[k]}</li>`).join("")}</ol><p class="note">你的答案 ${L(s)}，正確答案 ${L(q.a)}。${q.e}</p></div>`}).join("")||`<p class="note">全部答對。</p>`}</div>
-  <div class="acts"><button class="btn" id="xkexam">再考一次</button><button class="btn ghost" id="xkhome">回學科首頁</button></div></div>`}
+    return`<div class="xkr"><p class="xq"><span class="tag">${xkSrc(q)}</span> ${r.ids.indexOf(id)+1}. ${q.q}</p><ol type="A">${o.map(k=>`<li class="${q.a.includes(k)?"ok":s.includes(k)?"no":""}">${q.o[k]}</li>`).join("")}</ol><p class="note">你的答案 ${L(s)}，正確答案 ${L(q.a)}。${q.e}</p></div>`}).join("")||`<p class="note">全部答對。</p>`}</div>
+  <div class="acts">${r.mode==="paper"?`<button class="btn" data-xpaper="${r.c}">再考一次</button>`:`<button class="btn" id="xkexam">再考一次</button>`}<button class="btn ghost" id="xkhome">回學科首頁</button></div></div>`}
 
 /* ---------- 快問快答畫面 ---------- */
 function drawQuiz(){
@@ -751,8 +763,10 @@ document.addEventListener("click",ev=>{
   if(b.dataset.rev!=null){st.exam.review=+b.dataset.rev;save();draw();scrollTo(0,0);return}
   if(b.dataset.opt!=null){const z=st.quiz,q=genQuiz(z.seed)[z.i];z.picked=+b.dataset.opt;if(z.picked===q.a)z.right++;save();draw();return}
   if(b.dataset.xk){xkStart("topic",b.dataset.xk);return}
+  if(b.dataset.xpaper){xkStart("paper",b.dataset.xpaper);return}
+  if(b.dataset.xsrc){st.xksrc=b.dataset.xsrc;save();draw();return}
   if(b.dataset.xj!=null){st.xr.i=+b.dataset.xj;save();draw();return}
-  if(b.dataset.xo!=null){const r=st.xr,id=r.ids[r.i],q=XKI[id],k=+b.dataset.xo,ex=r.mode==="exam";let sel=r.sel[id]||[];
+  if(b.dataset.xo!=null){const r=st.xr,id=r.ids[r.i],q=XKI[id],k=+b.dataset.xo,ex=xkTimed(r);let sel=r.sel[id]||[];
     if(q.t==="s")sel=[k];else sel=sel.includes(k)?sel.filter(x=>x!==k):sel.concat(k);r.sel[id]=sel;
     if(!ex&&q.t==="s"){r.shown[id]=1;xkMark(id,xkOk(q,sel))}save();draw();return}
   const close=()=>{const m=document.querySelector("details.more");if(m)m.open=false};
@@ -765,7 +779,7 @@ document.addEventListener("click",ev=>{
     case"xknext":st.xr.i++;save();draw();return;
     case"xksubmit":case"xksubmit2":{const r=st.xr,left=r.ids.filter(x=>!(r.sel[x]||[]).length).length;b.id="xksubok";b.classList.add("warn");b.textContent=left?`還有 ${left} 題未答，確定交卷？`:"確定交卷？";return}
     case"xksubok":return xkSubmit();
-    case"xkquit":{if(st.xr&&st.xr.mode==="exam"){b.id="xkquitok";b.textContent="確定放棄？";return}st.xr=null;save();draw();scrollTo(0,0);return}
+    case"xkquit":{if(st.xr&&xkTimed(st.xr)){b.id="xkquitok";b.textContent="確定放棄？";return}st.xr=null;save();draw();scrollTo(0,0);return}
     case"xkquitok":case"xkend":case"xkhome":st.xr=null;save();draw();scrollTo(0,0);return;
     case"chk":return doGrade();
     case"hint":return doHint();
