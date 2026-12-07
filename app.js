@@ -651,7 +651,7 @@ const XKT={g1:"會計基本概念",g2:"平時會計處理程序",g3:"期末會�
 const K2G={k1:"g1",k2:"g1",k3:"g2",k4:"g2",k5:"g3",k6:"g3",k7:"g5",k8:"g5",k9:"g6"};
 const XKQ=[];
 (()=>{const seq={};(window.XK||[]).forEach(([c,t,q,o,a,e])=>{seq[c]=(seq[c]||0)+1;XKQ.push({id:c+"-"+seq[c],c:K2G[c],t,q,o,a:a.split("").map(x=>+x-1),e,own:1})});
-  (window.XKP||[]).forEach(x=>XKQ.push({id:`p${x.p}-${x.n}`,c:x.u,t:"s",q:x.q,o:x.o,a:[x.a],e:"",p:x.p,n:x.n}))})();
+  (window.XKP||[]).forEach(x=>XKQ.push({id:`p${x.p}-${x.n}`,c:x.u,t:"s",q:x.q,o:x.o,a:[x.a],e:x.e||"",p:x.p,n:x.n}))})();
 const XKI=Object.fromEntries(XKQ.map(x=>[x.id,x]));
 const XKPN=window.XKP_PAPERS||{};
 const xkSrc=q=>q.own?"自編":`${q.p} 年第 ${q.n} 題`;
@@ -689,7 +689,7 @@ function drawXK(){
    <div class="card"><h2>學科錯題</h2><p class="kpi">${S.wrong.length}<small> 題待複習</small></p><p class="note">答錯的題目自動收進來，答對後移出。</p><button class="btn ${S.wrong.length?"":"ghost"}" id="xkwrong" ${S.wrong.length?"":"disabled"}>複習錯題</button></div>
    <div class="card"><h2>觀念快問快答</h2><p class="kpi">${st.qzlast!=null?st.qzlast+"/10<small> 上一組</small>":"未答<small> 每組 10 題</small>"}</p><p class="note">隨機產生的計算與判斷題，每組 10 題。</p><button class="btn ghost" id="xkquiz">來一組</button></div>
   </div>
-  <p class="foot">歷屆試題取自公開的技術士技能檢定學科測試試卷（110 年度、107 年度），答案為試卷所附官方答案；107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。自編補充題由本站依學科範圍編寫。</p></section>`;
+  <p class="foot">歷屆試題取自公開的技術士技能檢定學科測試試卷（110 年度、107 年度），答案為試卷所附官方答案，解說由本站撰寫；107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。自編補充題由本站依學科範圍編寫。</p></section>`;
 }
 function xkRun(){
   const r=st.xr,id=r.ids[r.i],q=XKI[id];
@@ -705,7 +705,7 @@ function xkRun(){
    <h2 class="qzq">${q.q}</h2>
    ${multi&&!shown?`<p class="note" style="margin-top:-6px">複選題：選出所有正確的選項，再按「確定」。</p>`:""}
    <div class="opts">${ord.map((k,j)=>{const on=sel.includes(k),cls=shown?(q.a.includes(k)?"right":on?"wrong":""):on?"on":"";return`<button class="opt-b ${cls}" data-xo="${k}" ${shown?"disabled":""} aria-pressed="${on}"><b>${"ABCD"[j]}</b>${q.o[k]}</button>`}).join("")}</div>
-   ${shown?`<div class="res show ${xkOk(q,sel)?"good":"meh"}"><span>${xkOk(q,sel)?"答對了。":`答錯了，正確答案是 ${ord.map((k,j)=>q.a.includes(k)?"ABCD"[j]:"").join("")}。`}${q.e||(q.own?"":`（${q.p} 年度官方答案）`)}</span></div>`:""}
+   ${shown?`<div class="res show ${xkOk(q,sel)?"good":"meh"}"><span>${xkOk(q,sel)?"答對了。":`答錯了，正確答案是 ${ord.map((k,j)=>q.a.includes(k)?"ABCD"[j]:"").join("")}。`}${q.own?"":`（${q.p} 年度官方答案）`}${q.e}</span></div>`:""}
    <div class="acts">${!ex&&!shown&&multi?`<button class="btn" id="xkok" ${sel.length?"":"disabled"}>確定</button>`:""}
     <button class="btn ghost" id="xkprev" ${r.i?"":"disabled"}>← 上一題</button>
     ${r.i<r.ids.length-1?`<button class="btn ${shown||ex?"":"ghost"}" id="xknext">下一題 →</button>`:ex?`<button class="btn" id="xksubmit2">交卷</button>`:`<button class="btn" id="xkend">完成</button>`}
