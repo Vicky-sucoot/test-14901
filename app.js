@@ -235,7 +235,7 @@ function drawHome(){
   const hist=st.hist||[],last=hist[hist.length-1],best=hist.reduce((a,h)=>Math.max(a,h.score),0);
   const ql=st.qzlast;
   $("#q").innerHTML=`<section class="home">
-  <div class="hello"><h1>人工記帳丙級<br>期末調整與 401 練習</h1><p>兩份模擬卷共 16 題，加上隨機題、錯題本、計時模擬考與觀念快問快答。直接在表格上作答，按「批改」就知道哪一格錯。</p></div>
+  <div class="hello"><h1>人工記帳丙級練習</h1><p>兩份模擬卷共 16 題，加上隨機題、錯題本、計時模擬考與觀念快問快答。直接在表格上作答，按「批改」就知道哪一格錯。</p></div>
   <div class="cards">
    <div class="card prog"><h2>題目練習</h2>
     ${rows.map(([k,n,t,d])=>{const dn=doneIn(k);return`<button class="prow" data-go="${k}"><span class="pn"><b>${n}</b><small>${d}</small></span><span class="pb"><i style="width:${dn/t*100}%"></i></span><span class="pc">${dn}/${t}</span></button>`}).join("")}
