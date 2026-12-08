@@ -538,7 +538,8 @@ function drawHome(){
   <details id="howto"><summary>安裝到手機桌面、離線使用</summary><ol>
    <li><b>iPhone／iPad</b>：用 Safari 開啟本網頁，點下方「分享」，選「加入主畫面」。</li>
    <li><b>Android</b>：用 Chrome 開啟，點右上角「⋮」，選「安裝應用程式」或「加到主畫面」。</li>
-   <li>安裝後只要開過一次，之後沒有網路也能練習。作答進度存在這台裝置上。</li></ol></details>
+   <li>安裝後只要開過一次，之後沒有網路也能練習。作答進度存在這台裝置上。</li>
+   ${location.protocol==="file:"?`<li><b>你正在使用離線版</b>：進度存在這個瀏覽器，和線上版分開，可用下方「進度備份與轉移」搬移。</li>`:`<li><b>電腦離線版</b>：<a href="offline.html" download="人工記帳丙級練習-離線版.html">下載離線版</a>（單一 HTML 檔，約 0.9 MB），存到電腦後用瀏覽器開啟即可，完全不需網路。進度和線上版分開，可用備份碼轉移。</li>`}</ol></details>
   <details id="bk"><summary>進度備份與轉移</summary><p class="note">換手機或換瀏覽器時，先在舊裝置產生備份碼並複製，再到新裝置貼上還原。備份包含作答、錯題本、考試紀錄與弱點分析。</p>
    <div class="acts"><button class="btn ghost sm" id="bkmake">產生備份碼</button><button class="btn ghost sm" id="bkcopy">複製備份碼</button></div>
    <textarea id="bkout" readonly rows="3" placeholder="按「產生備份碼」"></textarea>
