@@ -107,7 +107,7 @@ window.__gen={gen,postFrom};
 
 /* ---------- 狀態 ---------- */
 const KEY="ab14901-v2";
-const DEFAULTS=()=>({tab:"home",set:"r2",gv:2,jseed:1+Math.floor(Math.random()*1e9),focus:"all",first:{},filled:{},examSeed:null,hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false,sks:{},skp:null});
+const DEFAULTS=()=>({tab:"home",set:"r2",gv:2,jseed:1+Math.floor(Math.random()*1e9),focus:"all",first:{},filled:{},examSeed:null,hist:[],qzlast:null,idx:{r2:0,r3:0,rnd:0,wb:0},res:{},draft:{},seed:1+Math.floor(Math.random()*1e9),wb:[],exam:null,quiz:null,pans:false,sks:{},skp:null,skc:null,ski:null,skv:"paper",skin:{},skg:{},skt:null,skh:[],exd:""});
 let st=DEFAULTS();
 function norm(){const d=DEFAULTS();for(const k in d)if(st[k]==null&&d[k]!=null)st[k]=d[k];st.idx=Object.assign(d.idx,{jr:0},st.idx);if(!FOC[st.focus])st.focus="all"}
 try{const old=JSON.parse(localStorage.getItem("ab14901-v1")||"null");if(old&&old.draft){for(const k in old.draft)st.draft[k.replace(/^0-/,"r2:").replace(/^1-/,"r3:")]=old.draft[k]}}catch(e){}
@@ -514,6 +514,7 @@ function drawHome(){
    <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button> <button class="btn ghost skb" data-tab="sk">歷屆術科 ${SKP.length} 套</button></div>
    <div class="card"><h2>學科測驗</h2><p class="kpi">${(()=>{const h=(st.xk&&st.xk.hist)||[];return h.length?h[h.length-1].score+"<small> 分・最近一次</small>":XKQ.length+"<small> 題題庫</small>"})()}</p><p class="note">歷屆官方試題附答案，依工作項目分開練、整卷計時重考，也有 80 題模擬測驗。</p><button class="btn ghost" data-tab="xk">進入學科</button></div>
   </div>
+  ${overviewHtml()}
   ${weakHtml()}
   <h2 class="sec">四種調整的判斷口訣</h2>
   <div class="tgrid">
@@ -756,25 +757,94 @@ function doPrint(qs,title,start){
 
 /* ---------- 歷屆術科 ---------- */
 const SKP=window.SKP||[];
+const SKC={jr:"日記簿（交易分錄）",adj:"調整分錄",tb:"試算表與帳簿更正",fs:"財務報表與結帳",tax:"營業稅與 401 申報書"};
+const SKQ={};SKP.forEach((p,pi)=>p.qs.forEach((q,k)=>(SKQ[q.c]=SKQ[q.c]||[]).push([pi,k])));
+const skE=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const skTot=id=>{const a=(st.sks||{})[id]||[];return a.some(v=>v!=null&&v!=="")?a.reduce((t,v)=>t+(+v||0),0):null};
+const skSc=(id,k)=>{const v=((st.sks||{})[id]||[])[k];return v==null||v===""?null:+v};
+const skRun=id=>{const t=st.skt;return!!(t&&t.pid===id&&!t.end)};
+const skLast=id=>{const h=(st.skh||[]).filter(x=>x.pid===id);return h.length?h[h.length-1]:null};
+const skN=s=>{s=String(s==null?"":s).replace(/（[^）]*）/g,"").replace(/[$＄,，\s()（）]/g,"");return s===""?null:Number(s)};
+const skT=s=>String(s==null?"":s).replace(/（[^）]*）|\([^)]*\)/g,"").replace(/[\s　]/g,"").replace(/[－—–]/g,"-");
+const skSuf=s=>{const m=String(s).match(/（[^）]*）/);return m?m[0]:""};
+function skWork(pi,k){const P=SKP[pi],q=P.qs[k],key=P.id+":"+k,v=(st.skin||{})[key]||{},g=(st.skg||{})[key],run=skRun(P.id);
+  return`<details class="skw" open><summary>線上作答・自動批改</summary>
+  <p class="note">依答案紙格式填寫：金額欄填數字，分錄的「會計項目」也要填；該格不用填就留空。批改只看表格，文字說明請對照參考解答。</p>
+  ${q.g.map((t,ti)=>`${t.cap?`<p class="skcap">${skE(t.cap)}</p>`:""}<div class="scroll"><table class="sk skin"><thead><tr>${t.h.map(x=>`<th>${skE(x)}</th>`).join("")}</tr></thead><tbody>${t.r.map((r,ri)=>`<tr>${r.map((c,ci)=>{const ty=t.t[ci],id=`${ti}.${ri}.${ci}`,val=v[id]??"";
+    if(ty==="n"){const sf=skSuf(c);return`<td class="n"><input class="amt skn" inputmode="decimal" autocomplete="off" aria-label="${skE(t.h[ci])}" data-skin="${key}" data-c="${id}" value="${skE(val)}">${sf?`<small>${skE(sf)}</small>`:""}</td>`}
+    if(ty==="t")return`<td><input class="skt" autocomplete="off" aria-label="會計項目" data-skin="${key}" data-c="${id}" value="${skE(val)}"></td>`;
+    return`<td${c.length>14?' class="w"':""}>${skE(c)}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`).join("")}
+  <div class="acts">${run?`<span class="note">計時中，交卷後自動批改。</span>`:`<button class="btn" data-skchk="${pi}.${k}">批改</button>`}<button class="btn ghost" data-skclr="${pi}.${k}">清除作答</button></div>
+  <div class="skres" id="skres-${pi}-${k}">${g&&!run?skResTxt(g):""}</div></details>`}
+const skResTxt=g=>`<div class="res show ${g.ok===g.n?"good":"meh"}"><span>表格答對 ${g.ok} / ${g.n} 格（${g.n?Math.round(g.ok/g.n*100):0}%）。${g.ok===g.n?"全部正確。":"紅色是答錯或不該填的格子。"}</span></div>`;
+function skGrade(pi,k,fill){const P=SKP[pi],q=P.qs[k],key=P.id+":"+k,v=(st.skin||{})[key]||{};let ok=0,n=0;const marks={};
+  q.g.forEach((t,ti)=>t.r.forEach((r,ri)=>r.forEach((c,ci)=>{const ty=t.t[ci];if(ty==="l")return;const id=`${ti}.${ri}.${ci}`,u=v[id]??"",has=String(u).trim()!=="";
+    let exp,good;if(ty==="n"){exp=skN(c);good=exp==null?!has:has&&skN(u)===exp}else{exp=skT(c)||null;good=exp==null?!has:skT(u)===exp}
+    if(exp==null&&!has)return;n++;if(good)ok++;marks[id]=good})));
+  const g={ok,n,marks};st.skg=st.skg||{};st.skg[key]={ok,n};
+  st.skau=st.skau||{};if(fill&&n&&(skSc(P.id,k)==null||st.skau[key])){const a=(st.sks[P.id]=st.sks[P.id]||[]);a[k]=Math.round(20*ok/n);st.skau[key]=1}
+  return g}
+function skMark(pi,k,g){const key=SKP[pi].id+":"+k;document.querySelectorAll(`[data-skin="${key}"]`).forEach(el=>{el.classList.remove("ok","bad");const m=g.marks[el.dataset.c];if(m!=null)el.classList.add(m?"ok":"bad")})}
+function skCard(pi,k,from){const P=SKP[pi],q=P.qs[k],id=P.id,key=id+":"+k,run=skRun(id),sc=skSc(id,k),end=st.skt&&st.skt.pid===id&&st.skt.end;
+  return`<article class="card skq" id="skq-${pi}-${k}"><h2>${from?`<small class="skfrom">第 ${pi+1} 套・試題編號 ${id}</small>`:""}${q.h}</h2><div class="skst">${q.s}</div>
+   ${q.g?skWork(pi,k):""}
+   ${run?`<p class="note sklock">計時作答中，交卷後才能看參考解答。</p>`:`<details class="ska" ${end?"open":""}><summary>看參考解答</summary><p class="banner">本站參考解答，非官方答案。</p>${q.a}</details>`}
+   <label class="skself">自評得分 <input type="number" inputmode="numeric" min="0" max="20" step="1" data-skid="${id}" data-skq="${k}" value="${sc??""}"> / 20</label></article>`}
+function skAvg(c){const L=(SKQ[c]||[]).map(([pi,k])=>skSc(SKP[pi].id,k)).filter(x=>x!=null);return{n:L.length,avg:L.length?L.reduce((a,b)=>a+b,0)/L.length:null}}
+function skCheckTime(){const t=st.skt;if(t&&!t.end&&Date.now()>=t.start+t.mins*60000)skFinish(t.start+t.mins*60000)}
+function skFinish(at){const t=st.skt;if(!t||t.end)return;t.end=at||Date.now();const pi=SKP.findIndex(p=>p.id===t.pid);
+  if(pi>=0)SKP[pi].qs.forEach((q,k)=>{if(q.g){const v=(st.skin||{})[t.pid+":"+k];if(v&&Object.keys(v).length)skGrade(pi,k,true)}});save()}
+function skTick(){const t=st.skt,c=byId("clock");if(!t||t.end||!c)return;const left=Math.round((t.start+t.mins*60000-Date.now())/1000);
+  if(left<=0){clearInterval(timer);skFinish(t.start+t.mins*60000);draw();return}
+  c.textContent=`剩 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;c.classList.toggle("late",left<600)}
 function drawSK(){
+  skCheckTime();
+  const t=st.skt;
+  if(st.skc&&SKQ[st.skc]){const L=SKQ[st.skc];
+    if(st.ski==null||!L[st.ski]){
+      const a=skAvg(st.skc);
+      $("#q").innerHTML=`<section class="skp"><div class="phead"><button class="btn ghost sm" id="skback">← 歷屆術科</button><span class="score">${a.avg==null?"尚未自評":`自評平均 ${a.avg.toFixed(1)} / 20`}</span></div>
+      <h1 class="vt">${SKC[st.skc]}<small>${L.length} 題</small></h1><p class="note">各套同一題型放在一起，連續練習。${st.skc==="tax"||st.skc==="tb"?"這類題目可以線上作答、自動批改。":"這類題目請在紙上作答，再對照參考解答自評。"}</p>
+      <div class="card prog">${L.map(([pi,k],j)=>{const P=SKP[pi],s=skSc(P.id,k);return`<button class="prow skr" data-skc="${st.skc}" data-ski="${j}"><span class="pn"><b>第 ${pi+1} 套<small>試題編號 ${P.id}</small></b><small>${P.qs[k].h}</small></span><span class="pc">${s==null?"未自評":s+" / 20"}</span></button>`}).join("")}</div></section>`;return}
+    const [pi,k]=L[st.ski],j=st.ski;
+    $("#q").innerHTML=`<section class="skp"><div class="phead"><button class="btn ghost sm" data-skc="${st.skc}">← ${SKC[st.skc]}</button><span class="score">第 ${j+1} / ${L.length} 題</span></div>
+     ${skCard(pi,k,true)}
+     <div class="acts">${j>0?`<button class="btn ghost" data-skc="${st.skc}" data-ski="${j-1}">← 上一題</button>`:""}${j<L.length-1?`<button class="btn" data-skc="${st.skc}" data-ski="${j+1}">下一題 →</button>`:""}</div></section>`;return}
   const i=st.skp,P=SKP[i];
-  if(!P){$("#q").innerHTML=`<section class="home sk">
-   <div class="hello"><h1>歷屆術科試題</h1><p>技術士技能檢定人工記帳丙級的公開術科試題 ${SKP.length} 套。每套 5 大題、每題 20 分，共 100 分，60 分及格，測試時間 2 小時。建議先在紙上作答，再打開參考解答對照、自評得分。</p></div>
-   <div class="card prog"><h2>試題列表</h2>${SKP.map((p,j)=>{const t=skTot(p.id);return`<button class="prow skr" data-skp="${j}"><span class="pn"><b>第 ${j+1} 套<small>試題編號 ${p.id}</small></b><small>${p.sub}</small></span><span class="pc">${t==null?"未自評":t+" 分"}</span></button>`}).join("")}</div>
+  if(!P){const v=st.skv==="type"?"type":"paper";
+    $("#q").innerHTML=`<section class="home sk">
+   <div class="hello"><h1>歷屆術科試題</h1><p>技術士技能檢定人工記帳丙級的公開術科試題 ${SKP.length} 套。每套 5 大題、每題 20 分，共 100 分，60 分及格，測試時間 2 小時。可以整套計時作答，也可以依題型連續練習；401 申報書與試算表題可線上作答、自動批改。</p></div>
+   ${t&&!t.end?`<p class="banner">第 ${SKP.findIndex(p=>p.id===t.pid)+1} 套正在計時作答。<button class="btn sm" data-skp="${SKP.findIndex(p=>p.id===t.pid)}">回到作答</button></p>`:""}
+   <div class="seg skv" role="tablist">${[["paper","依套別"],["type","依題型"]].map(([k,n])=>`<button role="tab" aria-selected="${v===k}" data-skv="${k}">${n}</button>`).join("")}</div>
+   ${v==="paper"?`<div class="card prog"><h2>試題列表</h2>${SKP.map((p,j)=>{const s=skTot(p.id),h=skLast(p.id);return`<button class="prow skr" data-skp="${j}"><span class="pn"><b>第 ${j+1} 套<small>試題編號 ${p.id}</small></b><small>${p.sub}</small></span><span class="pc">${h?h.score+" 分<small>計時作答</small>":s==null?"未自評":s+" 分<small>自評</small>"}</span></button>`}).join("")}</div>`
+   :`<div class="card prog"><h2>依題型練習</h2>${Object.keys(SKC).map(c=>{const a=skAvg(c),L=SKQ[c]||[];return`<button class="prow" data-skc="${c}"><span class="pn"><b>${SKC[c]}</b><small>${L.length} 題${c==="tax"||c==="tb"?"・可線上批改":""}</small></span><span class="pb"><i style="width:${a.avg==null?0:a.avg/20*100}%"></i></span><span class="pc">${a.avg==null?"未自評":a.avg.toFixed(1)+" / 20"}</span></button>`}).join("")}</div>`}
    <p class="foot">試題取自公開的技術士技能檢定會計事務－人工記帳丙級術科測試試題。參考解答由本站撰寫，不是官方答案；答案紙預印的 0 與格位依各卷答案紙安排，有疑義時請以官方公告為準。</p></section>`;return}
-  const sc=st.sks[P.id]||[],t=skTot(P.id);
-  $("#q").innerHTML=`<section class="skp"><div class="phead"><button class="btn ghost sm" id="skback">← 試題列表</button><span class="score">自評 ${t==null?"—":t} / 100</span></div>
+  const tot=skTot(P.id),run=skRun(P.id),end=t&&t.pid===P.id&&t.end,other=t&&!t.end&&t.pid!==P.id,hist=(st.skh||[]).filter(x=>x.pid===P.id);
+  const used=end?Math.max(1,Math.round((t.end-t.start)/60000)):0;
+  $("#q").innerHTML=`<section class="skp">${run?`<div class="exbar"><span class="clock" id="clock"></span><span class="exn">第 ${i+1} 套・計時作答</span><span class="exsub"><button class="btn sm" id="sksubmit">交卷</button></span></div>`:""}
+   <div class="phead"><button class="btn ghost sm" id="skback">← 試題列表</button><span class="score" id="sktot">自評 ${tot==null?"—":tot} / 100</span></div>
    <h1 class="vt">第 ${i+1} 套　<small>試題編號 ${P.id}</small></h1><p class="note">${P.sub}</p>
-   ${P.qs.map((q,k)=>`<article class="card skq"><h2>${q.h}</h2><div class="skst">${q.s}</div>
-    <details class="ska"><summary>看參考解答</summary><p class="banner">本站參考解答，非官方答案。</p>${q.a}</details>
-    <label class="skself">自評得分 <input type="number" inputmode="numeric" min="0" max="20" step="1" data-skq="${k}" value="${sc[k]??""}"> / 20</label></article>`).join("")}
-   <div class="acts">${i>0?`<button class="btn ghost" data-skp="${i-1}">← 第 ${i} 套</button>`:""}${i<SKP.length-1?`<button class="btn" data-skp="${i+1}">第 ${i+2} 套 →</button>`:""}</div></section>`}
+   ${end?`<div class="banner skend"><span>已交卷，用時 ${used} 分鐘。參考解答已打開，線上作答的題目已自動批改並填入分數；其餘題目請對照解答自評，再按「記錄成績」。</span><button class="btn sm" id="skrec">記錄成績</button></div>`
+    :run?"":other?`<p class="banner">第 ${SKP.findIndex(p=>p.id===t.pid)+1} 套正在計時作答，交卷後才能開始另一套。</p>`
+    :`<div class="card sktm"><p>模擬正式考試：計時 120 分鐘，作答時看不到參考解答，交卷後再自評、記錄成績。</p><button class="btn" id="skstart">開始計時作答</button></div>`}
+   ${hist.length?`<p class="note">作答紀錄：${hist.slice(-5).reverse().map(h=>`${h.d} ${h.score} 分（${h.used} 分鐘）`).join("・")}</p>`:""}
+   ${P.qs.map((q,k)=>skCard(i,k)).join("")}
+   <div class="acts">${i>0?`<button class="btn ghost" data-skp="${i-1}">← 第 ${i} 套</button>`:""}${i<SKP.length-1?`<button class="btn" data-skp="${i+1}">第 ${i+2} 套 →</button>`:""}</div></section>`;
+  if(run){skTick();timer=setInterval(skTick,1000)}
+  P.qs.forEach((q,k)=>{const g=(st.skg||{})[P.id+":"+k];if(q.g&&g&&!run)skMark(i,k,skGrade(i,k,false))});
+}
+function overviewHtml(){
+  const S=xkState(),by={};Object.keys(S.res||{}).forEach(id=>{const q=XKI[id];if(!q)return;const b=by[q.c]=by[q.c]||{n:0,ok:0};b.n++;if(S.res[id]===1)b.ok++});
+  let dl="";if(st.exd){const d=Math.round((new Date(st.exd+"T00:00:00")-new Date(new Date().toDateString()))/864e5);dl=isNaN(d)?"":d>0?`距離考試還有 <b>${d}</b> 天`:d===0?"今天就是考試日，加油！":"考試日期已過"}
+  return`<div class="card ov"><div class="ovh"><h2>考前總覽</h2><label class="ovd">考試日期 <input type="date" id="exd" value="${st.exd||""}"></label><span class="ovc">${dl||"設定日期後顯示倒數天數"}</span></div>
+  <div class="ovg"><div><h3>學科・各工作項目答對率</h3>${Object.keys(XKT).map(c=>{const b=by[c];const p=b&&b.n?b.ok/b.n:null;return`<div class="wr${p!=null&&p<.6?" lo":""}"><span class="wn">${XKT[c]}</span><span class="pb"><i style="width:${p==null?0:p*100}%"></i></span><span class="wp">${p==null?"未練":Math.round(p*100)+"%"}<small>${b?b.n+" 題":""}</small></span></div>`}).join("")}</div>
+  <div><h3>術科・各題型自評平均</h3>${Object.keys(SKC).map(c=>{const a=skAvg(c);return`<button class="wr ovb${a.avg!=null&&a.avg<12?" lo":""}" data-skc="${c}"><span class="wn">${SKC[c]}</span><span class="pb"><i style="width:${a.avg==null?0:a.avg/20*100}%"></i></span><span class="wp">${a.avg==null?"未做":a.avg.toFixed(1)+"/20"}<small>${a.n?a.n+" 題":""}</small></span></button>`}).join("")}</div></div>
+  <p class="note">學科依各題最近一次作答統計；術科依各題自評（或自動批改填入）的分數平均，低於 60% 標紅。點術科題型可直接練習。</p></div>`}
 
 /* ---------- 事件 ---------- */
 document.addEventListener("click",ev=>{
   const b=ev.target.closest("button");if(!b)return;
-  if(b.dataset.tab){st.tab=b.dataset.tab;if(st.tab==="sk")st.skp=null;save();draw();scrollTo(0,0);return}
+  if(b.dataset.tab){st.tab=b.dataset.tab;if(st.tab==="sk"){st.skp=null;st.skc=null}save();draw();scrollTo(0,0);return}
   if(b.dataset.go){st.tab="prac";st.set=b.dataset.go;save();draw();scrollTo(0,0);return}
   if(b.dataset.set){st.set=b.dataset.set;save();draw();return}
   if(b.dataset.focus){st.tab="prac";if(b.dataset.focus==="jr"){st.set="jr";st.jseed=1+Math.floor(Math.random()*1e9);st.idx.jr=0;save();draw();scrollTo(0,0);return}st.set="rnd";st.gv=2;st.focus=b.dataset.focus;st.seed=1+Math.floor(Math.random()*1e9);st.idx.rnd=0;save();draw();scrollTo(0,0);return}
@@ -785,7 +855,13 @@ document.addEventListener("click",ev=>{
   if(b.dataset.opt!=null){const z=st.quiz,q=genQuiz(z.seed)[z.i];z.picked=+b.dataset.opt;if(z.picked===q.a)z.right++;save();draw();return}
   if(b.dataset.xk){xkStart("topic",b.dataset.xk);return}
   if(b.dataset.xpaper){xkStart("paper",b.dataset.xpaper);return}
-  if(b.dataset.skp!=null){st.tab="sk";st.skp=+b.dataset.skp;save();draw();scrollTo(0,0);return}
+  if(b.dataset.skp!=null){st.tab="sk";st.skp=+b.dataset.skp;st.skc=null;save();draw();scrollTo(0,0);return}
+  if(b.dataset.skc){st.tab="sk";st.skp=null;st.skc=b.dataset.skc;st.ski=b.dataset.ski!=null?+b.dataset.ski:null;save();draw();scrollTo(0,0);return}
+  if(b.dataset.skv){st.skv=b.dataset.skv;save();draw();return}
+  if(b.dataset.skchk){const[pi,k]=b.dataset.skchk.split(".").map(Number),g=skGrade(pi,k,true);save();skMark(pi,k,g);byId(`skres-${pi}-${k}`).innerHTML=skResTxt(g);
+    const inp=document.querySelector(`input[data-skid="${SKP[pi].id}"][data-skq="${k}"]`);if(inp)inp.value=skSc(SKP[pi].id,k)??"";const tt=byId("sktot"),tv=skTot(SKP[pi].id);if(tt)tt.textContent=`自評 ${tv==null?"—":tv} / 100`;return}
+  if(b.dataset.skclr){const[pi,k]=b.dataset.skclr.split(".").map(Number),key=SKP[pi].id+":"+k;delete st.skin[key];delete st.skg[key];save();
+    document.querySelectorAll(`[data-skin="${key}"]`).forEach(el=>{el.value="";el.classList.remove("ok","bad")});byId(`skres-${pi}-${k}`).innerHTML="";return}
   if(b.dataset.xsrc){st.xksrc=b.dataset.xsrc;save();draw();return}
   if(b.dataset.xj!=null){st.xr.i=+b.dataset.xj;save();draw();return}
   if(b.dataset.xo!=null){const r=st.xr,id=r.ids[r.i],q=XKI[id],k=+b.dataset.xo,ex=xkTimed(r);let sel=r.sel[id]||[];
@@ -793,7 +869,11 @@ document.addEventListener("click",ev=>{
     if(!ex&&q.t==="s"){r.shown[id]=1;xkMark(id,xkOk(q,sel))}save();draw();return}
   const close=()=>{const m=document.querySelector("details.more");if(m)m.open=false};
   switch(b.id){
-    case"skback":st.skp=null;save();draw();scrollTo(0,0);return;
+    case"skback":st.skp=null;st.skc=null;save();draw();scrollTo(0,0);return;
+    case"skstart":{const P=SKP[st.skp];if(!P)return;st.skt={pid:P.id,start:Date.now(),mins:120};save();draw();scrollTo(0,0);return}
+    case"sksubmit":b.id="sksubok";b.classList.add("warn");b.textContent="確定交卷？";return;
+    case"sksubok":skFinish();draw();scrollTo(0,0);return;
+    case"skrec":{const t=st.skt;if(!t)return;const dt=new Date();st.skh=(st.skh||[]).concat({pid:t.pid,d:`${dt.getMonth()+1}/${dt.getDate()}`,score:skTot(t.pid)||0,used:Math.max(1,Math.round((t.end-t.start)/60000))}).slice(-50);st.skt=null;save();draw();return}
     case"xkexam":return xkStart("exam");
     case"xkwrong":return xkStart("wrong");
     case"xkquiz":st.tab="quiz";save();draw();scrollTo(0,0);return;
@@ -839,7 +919,9 @@ document.addEventListener("click",ev=>{
   }
 });
 document.addEventListener("input",ev=>{const el=ev.target;if(el.id==="pans"){st.pans=el.checked;save();return}
-  if(el.dataset.skq!=null){const P=SKP[st.skp];if(!P)return;let v=el.value===""?null:Math.max(0,Math.min(20,Math.round(+el.value)));if(v!=null&&isNaN(v))v=null;const a=(st.sks[P.id]=st.sks[P.id]||[]);a[+el.dataset.skq]=v;if(v!=null&&String(v)!==el.value)el.value=v;save();const t=skTot(P.id),s=document.querySelector(".skp .score");if(s)s.textContent=`自評 ${t==null?"—":t} / 100`;return}
+  if(el.id==="exd"){st.exd=el.value;save();draw();return}
+  if(el.dataset.skin){const v=(st.skin[el.dataset.skin]=st.skin[el.dataset.skin]||{});if(el.value.trim())v[el.dataset.c]=el.value;else delete v[el.dataset.c];el.classList.remove("ok","bad");save();return}
+  if(el.dataset.skq!=null){const id=el.dataset.skid;if(!id)return;let v=el.value===""?null:Math.max(0,Math.min(20,Math.round(+el.value)));if(v!=null&&isNaN(v))v=null;const a=(st.sks[id]=st.sks[id]||[]);a[+el.dataset.skq]=v;if(st.skau)delete st.skau[id+":"+el.dataset.skq];if(v!=null&&String(v)!==el.value)el.value=v;save();const t=skTot(id),s=byId("sktot");if(s)s.textContent=`自評 ${t==null?"—":t} / 100`;return}
   if(el.id==="fmt"){if(st.tab==="prac"||st.tab==="wb"){const{k,q}=pCur();if(q)st.draft[k]=jrConv(q,collect())}else if(st.exam&&!st.exam.done){const e=st.exam;e.ans[e.i]=jrConv(examQs()[e.i],collect())}st.fmt=el.checked;save();if(st.tab!=="exam"||st.exam)draw();return}
   if(el.id==="focus"){if(st.focus!==el.value){st.focus=el.value;st.idx.rnd=0;if(el.value==="bad"||el.value==="nint")st.gv=2;save();draw()}return}
   if(!el.closest(".grid"))return;el.classList.remove("ok","bad");sums();
