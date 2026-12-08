@@ -484,10 +484,11 @@ const ICON={
  wb:'<path d="M6 3h12v18l-6-4-6 4z"/>',
  exam:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
  quiz:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+ sk:'<path d="M4 4h16v16H4zM4 10h16M10 10v10"/>',
  xk:'<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>'};
-const NAV=[["home","首頁"],["prac","練習"],["wb","錯題本"],["exam","模擬考"],["xk","學科"]];
+const NAV=[["home","首頁"],["prac","練習"],["wb","錯題本"],["exam","模擬考"],["sk","術科"],["xk","學科"]];
 function drawNav(){
-  const h=NAV.map(([k,n])=>`<button class="nv" data-tab="${k}" aria-current="${st.tab===k||k==="xk"&&st.tab==="quiz"||k==="exam"&&st.tab==="sk"?"page":"false"}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${n}${k==="wb"&&(st.wb.length+skWrong().length)?`<i class="cnt">${st.wb.length+skWrong().length}</i>`:""}</span></button>`).join("");
+  const h=NAV.map(([k,n])=>`<button class="nv" data-tab="${k}" aria-current="${st.tab===k||k==="xk"&&st.tab==="quiz"?"page":"false"}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${n}${k==="wb"&&(st.wb.length+skWrong().length)?`<i class="cnt">${st.wb.length+skWrong().length}</i>`:""}</span></button>`).join("");
   $("#nav").innerHTML=h;
 }
 let timer=null;
@@ -505,17 +506,17 @@ function drawHome(){
   const hist=st.hist||[],last=hist[hist.length-1],best=hist.reduce((a,h)=>Math.max(a,h.score),0);
   const ql=st.qzlast;
   $("#q").innerHTML=`<section class="home">
-  <div class="hello"><h1>人工記帳丙級練習</h1><p>兩份模擬卷共 16 題，加上隨機題、交易分錄、錯題本、計時模擬考，以及學科選擇題。直接在表格上作答，按「批改」就知道哪一格錯。</p></div>
-  <div class="cards">
+  <div class="hello"><h1>人工記帳丙級練習</h1><p>練習題 ${R2.length+R3.length} 題加上隨機題與交易分錄，歷屆術科 ${SKP.length} 套 ${SKP.length*5} 題、學科題庫 ${XKQ.length} 題，以及錯題本和計時模擬考。直接在表格上作答，按「批改」就知道哪一格錯。</p></div>
+  <div class="cards hc">
    <div class="card prog"><h2>題目練習</h2>
     ${rows.map(([k,n,t,d])=>{const dn=doneIn(k);return`<button class="prow" data-go="${k}"><span class="pn"><b>${n}</b><small>${d}</small></span><span class="pb"><i style="width:${dn/t*100}%"></i></span><span class="pc">${dn}/${t}</span></button>`}).join("")}
    </div>
    <div class="card"><h2>錯題本</h2><p class="kpi">${st.wb.length+skWrong().length}<small> 題待複習</small></p><p class="note">沒全對的題目自動收進來，答到全對自動移出。</p><button class="btn ${(st.wb.length+skWrong().length)?"":"ghost"}" data-tab="wb">${(st.wb.length+skWrong().length)?"開始複習":"查看錯題本"}</button></div>
-   <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button> <button class="btn ghost skb" data-tab="sk">歷屆術科 ${SKP.length} 套</button></div>
+   <div class="card"><h2>模擬考</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">${hist.length?`共考 ${hist.length} 次，最高 ${best} 分。`:"照原卷配分計時作答，交卷後看每題失分。"}</p><button class="btn" data-tab="exam">${st.exam&&!st.exam.done?"繼續考試":"開始考試"}</button></div>
+   <div class="card"><h2>歷屆術科</h2><p class="kpi">${(()=>{const h=st.skh||[];return h.length?h[h.length-1].score+"<small> 分・最近一次計時</small>":SKP.length+"<small> 套・"+SKP.length*5+" 題</small>"})()}</p><p class="note">公開術科試題，可整套計時、依題型練，每題線上批改。</p><button class="btn ghost" data-tab="sk">進入術科</button></div>
    <div class="card"><h2>學科測驗</h2><p class="kpi">${(()=>{const h=(st.xk&&st.xk.hist)||[];return h.length?h[h.length-1].score+"<small> 分・最近一次</small>":XKQ.length+"<small> 題題庫</small>"})()}</p><p class="note">歷屆官方試題附答案，依工作項目分開練、整卷計時重考，也有 80 題模擬測驗。</p><button class="btn ghost" data-tab="xk">進入學科</button></div>
   </div>
-  ${overviewHtml()}
-  ${weakHtml()}
+  ${statusHtml()}
   <h2 class="sec">四種調整的判斷口訣</h2>
   <div class="tgrid">
    <div><b>原列資產或負債 → 以實轉虛</b>預付款、預收款先記在實帳戶。期末把<em>已發生</em>的部分轉成費用或收入。</div>
@@ -543,7 +544,7 @@ function drawHome(){
    <textarea id="bkout" readonly rows="3" placeholder="按「產生備份碼」"></textarea>
    <label class="bkl" for="bkin">在新裝置還原</label><textarea id="bkin" rows="3" placeholder="把備份碼貼在這裡"></textarea>
    <div class="acts"><button class="btn sm" id="bkload">還原進度</button></div><p class="note" id="bkmsg" role="status"></p></details>
-  <p class="foot">題目與詳解取自兩份 14901 橫式雙欄模擬卷；隨機題與快問快答由程式依相同題型產生。</p>
+  <p class="foot">練習 1、2 的題目與詳解取自兩份 14901 橫式雙欄模擬卷，隨機題與快問快答由程式依相同題型產生。歷屆術科取自公開的術科測試試題，參考解答由本站撰寫；學科為公開歷屆學科試題（附官方答案）與自編補充題。</p>
   </section>`;
 }
 
@@ -690,18 +691,18 @@ function drawXK(){
   const papers=Object.keys(XKPN).sort().reverse();
   $("#q").innerHTML=`<section class="home xk">
   <div class="hello"><h1>學科測驗</h1><p>歷屆官方試題 ${np} 題（${papers.length} 份試卷，重複出現的題目只算一次，附官方答案），加上自編補充題 ${no} 題。正式學科為單選 80 題、每題 1.25 分、100 分鐘，60 分及格。</p></div>
-  <div class="card prog"><h2>依工作項目練習</h2>
-   <div class="seg xsrc" role="tablist">${[["all","全部"],["past","歷屆試題"],["own","自編補充"]].map(([k,t])=>`<button role="tab" aria-selected="${st.xksrc===k}" data-xsrc="${k}">${t}</button>`).join("")}</div>
-   <p class="note">每題作答後立即顯示答案。進度為答對題數。</p>
-   ${Object.keys(XKT).map(c=>n(c)?`<button class="prow" data-xk="${c}"><span class="pn"><b>${XKT[c]}</b><small>${n(c)} 題</small></span><span class="pb"><i style="width:${ok(c)/n(c)*100}%"></i></span><span class="pc">${ok(c)}/${n(c)}</span></button>`:"").join("")}</div>
-  <div class="card prog"><h2>歷屆試卷</h2><p class="note">依原卷題序與選項順序作答，計時 100 分鐘，交卷後計分。</p>
-   ${papers.map(p=>{const qs=(XKPS[p]||[]).map(x=>XKI[x.id]),k=qs.filter(x=>S.res[x.id]===1).length;return`<button class="prow" data-xpaper="${p}"><span class="pn"><b>${XKPN[p]}</b><small>${qs.length} 題${qs.length<80?"（看圖題已略過）":""}</small></span><span class="pb"><i style="width:${k/qs.length*100}%"></i></span><span class="pc">${k}/${qs.length}</span></button>`}).join("")}</div>
-  <div class="cards">
+  <div class="cards c3">
    <div class="card"><h2>學科模擬測驗</h2><p class="kpi">${last?last.score+"<small> 分・最近一次</small>":"未考<small> 還沒有紀錄</small>"}</p><p class="note">從題庫隨機抽 80 題單選（共同科目 8 題），每題 1.25 分，100 分鐘。${h.length?`共考 ${h.length} 次，最高 ${best} 分。`:""}</p><button class="btn" id="xkexam">開始測驗</button></div>
    <div class="card"><h2>學科錯題</h2>${(()=>{const d=xkDue().length,w=S.wrong.filter(id=>XKI[id]).length,nx=S.wrong.map(id=>(S.sr||{})[id]).filter(r=>r&&r.due>Date.now()).map(r=>r.due).sort((a,b)=>a-b)[0];
      return`<p class="kpi">${d}<small> 題今天要複習</small></p><p class="note">答錯的題目會在答對後隔 1、3、7 天再出現，連續答對 4 次才移出。${w>d?`另有 ${w-d} 題排程中${nx?`，下一批在 ${new Date(nx).getMonth()+1}/${new Date(nx).getDate()}`:""}。`:""}</p><button class="btn ${d?"":"ghost"}" id="xkwrong" ${d?"":"disabled"}>${d?"複習到期錯題":"今天沒有到期的錯題"}</button>`})()}</div>
    <div class="card"><h2>觀念快問快答</h2><p class="kpi">${st.qzlast!=null?st.qzlast+"/10<small> 上一組</small>":"未答<small> 每組 10 題</small>"}</p><p class="note">隨機產生的計算與判斷題，每組 10 題。</p><button class="btn ghost" id="xkquiz">來一組</button></div>
   </div>
+  <div class="card prog"><h2>依工作項目練習</h2>
+   <div class="seg xsrc" role="tablist">${[["all","全部"],["past","歷屆試題"],["own","自編補充"]].map(([k,t])=>`<button role="tab" aria-selected="${st.xksrc===k}" data-xsrc="${k}">${t}</button>`).join("")}</div>
+   <p class="note">每題作答後立即顯示答案。進度為答對題數。</p>
+   ${Object.keys(XKT).map(c=>n(c)?`<button class="prow" data-xk="${c}"><span class="pn"><b>${XKT[c]}</b><small>${n(c)} 題</small></span><span class="pb"><i style="width:${ok(c)/n(c)*100}%"></i></span><span class="pc">${ok(c)}/${n(c)}</span></button>`:"").join("")}</div>
+  <details class="card prog xkpp"><summary><h2>歷屆試卷<small>${papers.length} 份</small></h2></summary><p class="note">依原卷題序與選項順序作答，計時 100 分鐘，交卷後計分。</p>
+   ${papers.map(p=>{const qs=(XKPS[p]||[]).map(x=>XKI[x.id]),k=qs.filter(x=>S.res[x.id]===1).length;return`<button class="prow" data-xpaper="${p}"><span class="pn"><b>${xkPL(p)}</b><small>${XKPN[p].replace(/學科測試試題/,"").replace(/[（）]/g," ").trim()}・${qs.length} 題${qs.length<80?"（看圖題已略過）":""}</small></span><span class="pb"><i style="width:${k/qs.length*100}%"></i></span><span class="pc">${k}/${qs.length}</span></button>`}).join("")}</details>
   <p class="foot">歷屆試題取自公開的技術士技能檢定學科測試試卷（107、110 年度，以及 111～115 年度的在校生專案與全國第 3 梯次），答案為試卷所附官方答案，解說由本站撰寫。不同試卷重複的題目已自動合併，依工作項目練習與模擬測驗都不會重複出題；歷屆試卷仍維持原卷 80 題。107 年度試題沿用當時用語（如「呆帳」，現行改稱「預期信用減損損失」）。自編補充題由本站依學科範圍編寫。</p></section>`;
 }
 function xkRun(){
@@ -866,13 +867,17 @@ function drawSK(){
 const skWrong=()=>{const o=[];Object.keys(SKQ).forEach(c=>SKQ[c].forEach(([pi,k],j)=>{const g=(st.skg||{})[SKP[pi].id+":"+k];if(g&&g.n&&g.ok<g.n)o.push({c,j,pi,k,g})}));return o};
 function skWbHtml(){const L=skWrong();if(!L.length)return"";
   return`<div class="card prog skwb"><h2>術科待複習<small>${L.length} 題</small></h2><p class="note">歷屆術科線上批改沒全對的題目，再批改全對就自動移出。</p>${L.map(x=>{const P=SKP[x.pi];return`<button class="prow skr" data-skc="${x.c}" data-ski="${x.j}"><span class="pn"><b>第 ${x.pi+1} 套<small>${SKC[x.c]}</small></b><small>${P.qs[x.k].h}</small></span><span class="pc">${x.g.ok}/${x.g.n}<small>${x.g.u||"格"}</small></span></button>`}).join("")}</div>`}
-function overviewHtml(){
+function statusHtml(){
   const S=xkState(),by={};Object.keys(S.res||{}).forEach(id=>{const q=XKI[id];if(!q)return;const b=by[q.c]=by[q.c]||{n:0,ok:0};b.n++;if(S.res[id]===1)b.ok++});
   let dl="";if(st.exd){const d=Math.round((new Date(st.exd+"T00:00:00")-new Date(new Date().toDateString()))/864e5);dl=isNaN(d)?"":d>0?`距離考試還有 <b>${d}</b> 天`:d===0?"今天就是考試日，加油！":"考試日期已過"}
-  return`<div class="card ov"><div class="ovh"><h2>考前總覽</h2><label class="ovd">考試日期 <input type="date" id="exd" value="${st.exd||""}"></label><span class="ovc">${dl||"設定日期後顯示倒數天數"}</span></div>
-  <div class="ovg"><div><h3>學科・各工作項目答對率</h3>${Object.keys(XKT).map(c=>{const b=by[c];const p=b&&b.n?b.ok/b.n:null;return`<div class="wr${p!=null&&p<.6?" lo":""}"><span class="wn">${XKT[c]}</span><span class="pb"><i style="width:${p==null?0:p*100}%"></i></span><span class="wp">${p==null?"未練":Math.round(p*100)+"%"}<small>${b?b.n+" 題":""}</small></span></div>`}).join("")}</div>
-  <div><h3>術科・各題型自評平均</h3>${Object.keys(SKC).map(c=>{const a=skAvg(c);return`<button class="wr ovb${a.avg!=null&&a.avg<12?" lo":""}" data-skc="${c}"><span class="wn">${SKC[c]}</span><span class="pb"><i style="width:${a.avg==null?0:a.avg/20*100}%"></i></span><span class="wp">${a.avg==null?"未做":a.avg.toFixed(1)+"/20"}<small>${a.n?a.n+" 題":""}</small></span></button>`}).join("")}</div></div>
-  <p class="note">學科依各題最近一次作答統計；術科依各題自評（或自動批改填入）的分數平均，低於 60% 標紅。點術科題型可直接練習。</p></div>`}
+  const row=(name,p,sub,btn)=>`<div class="wr${p<.6?" lo":""}"><span class="wn">${name}</span><span class="pb"><i style="width:${Math.max(p*100,2)}%"></i></span><span class="wp">${Math.round(p*100)}%<small>${sub}</small></span>${btn||"<span></span>"}</div>`;
+  const sec=(title,rows,empty)=>{rows.sort((a,b)=>a.p-b.p);return`<div class="sts"><h3>${title}</h3>${rows.length?rows.slice(0,3).map(r=>r.h).join("")+(rows.length>3?`<details class="stm"><summary>其餘 ${rows.length-3} 項</summary>${rows.slice(3).map(r=>r.h).join("")}</details>`:""):`<p class="note">${empty}</p>`}</div>`};
+  const xr=Object.keys(XKT).filter(c=>by[c]&&by[c].n).map(c=>{const p=by[c].ok/by[c].n;return{p,h:row(XKT[c],p,by[c].n+" 題",`<button class="btn ghost sm" data-xk="${c}">練習</button>`)}});
+  const sr=Object.keys(SKC).map(c=>({c,a:skAvg(c)})).filter(x=>x.a.n).map(({c,a})=>{const p=a.avg/20;return{p,h:row(SKC[c],p,a.avg.toFixed(1)+"/20",`<button class="btn ghost sm" data-skc="${c}">練習</button>`)}});
+  const ts=tagStats(),pr=Object.entries(ts).filter(([t])=>TAGN[t]).map(([t,v])=>{const p=v.ok/v.n,fo=TAG2FOC[t];return{p,h:row(TAGN[t],p,v.n+" 次",fo&&p<1?`<button class="btn ghost sm" data-focus="${fo}">專練</button>`:"")}});
+  return`<div class="card ov"><div class="ovh"><h2>學習狀況</h2><label class="ovd">考試日期 <input type="date" id="exd" value="${st.exd||""}"></label><span class="ovc">${dl||"設定日期後顯示倒數天數"}</span></div>
+  <div class="ovg">${sec("學科・各工作項目答對率",xr,"還沒練習學科。")}${sec("歷屆術科・各題型平均",sr,"還沒有自評或批改歷屆術科。")}${sec("練習題・各題型首次批改答對率",pr,"批改幾題之後會列出答對率最低的題型。")}</div>
+  <p class="note">每類只列最弱的 3 項，低於 60% 標紅；按「練習」或「專練」直接練那一類。</p></div>`}
 
 /* ---------- 事件 ---------- */
 document.addEventListener("click",ev=>{
